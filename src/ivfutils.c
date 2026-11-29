@@ -349,12 +349,14 @@ HalfvecUpdateCenter(Pointer v, int dimensions, float *x)
 
 	for (int i = 0; i < dimensions; i++)
 	{
-		half		value = Float4ToHalfUnchecked(x[i]);
+		float		value = x[i];
 
-		if (HalfIsInf(value))
-			value = x[i] > 0 ? HALF_MAX : -HALF_MAX;
+		if (value > HALF_MAX)
+			value = HALF_MAX;
+		else if (value < -HALF_MAX)
+			value = -HALF_MAX;
 
-		vec->x[i] = value;
+		vec->x[i] = Float4ToHalfUnchecked(value);
 	}
 }
 
