@@ -18,6 +18,7 @@
 #include "miscadmin.h"
 #include "pgstat.h"
 #include "storage/bufmgr.h"
+#include "utils/float.h"
 #include "utils/memutils.h"
 #include "utils/rel.h"
 #include "utils/snapmgr.h"
@@ -42,10 +43,10 @@
 static int
 CompareLists(const void *a, const void *b)
 {
-	if (((const IvfflatScanList *) a)->distance < ((const IvfflatScanList *) b)->distance)
+	if (float8_lt(((const IvfflatScanList *) a)->distance, ((const IvfflatScanList *) b)->distance))
 		return -1;
 
-	if (((const IvfflatScanList *) a)->distance > ((const IvfflatScanList *) b)->distance)
+	if (float8_gt(((const IvfflatScanList *) a)->distance, ((const IvfflatScanList *) b)->distance))
 		return 1;
 
 	return 0;
@@ -111,10 +112,10 @@ BinaryHeapSiftDown(IvfflatBinaryHeap * heap, int offset)
 		int			right = 2 * offset + 2;
 		int			swap = left;
 
-		if (right < heap->length && heap->nodes[left].distance >= heap->nodes[right].distance)
+		if (right < heap->length && float8_ge(heap->nodes[left].distance, heap->nodes[right].distance))
 			swap = right;
 
-		if (left >= heap->length || node.distance < heap->nodes[swap].distance)
+		if (left >= heap->length || float8_lt(node.distance, heap->nodes[swap].distance))
 			break;
 
 		heap->nodes[offset] = heap->nodes[swap];
@@ -213,7 +214,7 @@ GetScanLists(IndexScanDesc scan, Datum value)
 				if (so->listsCount == so->maxProbes)
 					maxDistance = GetScanList(pairingheap_first(so->listsHeap))->distance;
 			}
-			else if (distance < maxDistance)
+			else if (float8_lt(distance, maxDistance))
 			{
 				/* Remove */
 				scanlist = GetScanList(pairingheap_remove_first(so->listsHeap));
