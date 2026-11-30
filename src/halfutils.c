@@ -452,11 +452,11 @@ HalfvecL1DistanceAvx512(int dim, half * ax, half * bx)
 {
 	float		distance;
 	int			i;
-	int			count = (dim / 32) * 32;
+	int			count = (dim / 16) * 16;
 	__m512		dist = _mm512_setzero_ps();
 	__m512		sign = _mm512_set1_ps(-0.0);
 
-	for (i = 0; i < count; i += 32)
+	for (i = 0; i < count; i += 16)
 	{
 		__m256i		axi = _mm256_loadu_si256((__m256i *) (ax + i));
 		__m256i		bxi = _mm256_loadu_si256((__m256i *) (bx + i));
