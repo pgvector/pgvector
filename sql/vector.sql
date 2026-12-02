@@ -175,6 +175,11 @@ CREATE FUNCTION vector_combine(double precision[], double precision[]) RETURNS d
 
 COMMENT ON FUNCTION vector_combine(double precision[], double precision[]) IS 'aggregate combine function';
 
+CREATE FUNCTION vector_sum(double precision[]) RETURNS vector
+	AS 'MODULE_PATHNAME' LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+COMMENT ON FUNCTION vector_sum(double precision[]) IS 'aggregate final function';
+
 -- vector aggregates
 
 CREATE AGGREGATE avg(vector) (
@@ -189,9 +194,11 @@ CREATE AGGREGATE avg(vector) (
 COMMENT ON AGGREGATE avg(vector) IS 'the average (arithmetic mean) as vector of all vector values';
 
 CREATE AGGREGATE sum(vector) (
-	SFUNC = vector_add,
-	STYPE = vector,
-	COMBINEFUNC = vector_add,
+	SFUNC = vector_accum,
+	STYPE = double precision[],
+	FINALFUNC = vector_sum,
+	COMBINEFUNC = vector_combine,
+	INITCOND = '{0}',
 	PARALLEL = SAFE
 );
 
@@ -619,6 +626,11 @@ CREATE FUNCTION halfvec_combine(double precision[], double precision[]) RETURNS 
 
 COMMENT ON FUNCTION halfvec_combine(double precision[], double precision[]) IS 'aggregate combine function';
 
+CREATE FUNCTION halfvec_sum(double precision[]) RETURNS halfvec
+	AS 'MODULE_PATHNAME' LANGUAGE C IMMUTABLE STRICT PARALLEL SAFE;
+
+COMMENT ON FUNCTION halfvec_sum(double precision[]) IS 'aggregate final function';
+
 -- halfvec aggregates
 
 CREATE AGGREGATE avg(halfvec) (
@@ -633,9 +645,11 @@ CREATE AGGREGATE avg(halfvec) (
 COMMENT ON AGGREGATE avg(halfvec) IS 'the average (arithmetic mean) as halfvec of all halfvec values';
 
 CREATE AGGREGATE sum(halfvec) (
-	SFUNC = halfvec_add,
-	STYPE = halfvec,
-	COMBINEFUNC = halfvec_add,
+	SFUNC = halfvec_accum,
+	STYPE = double precision[],
+	FINALFUNC = halfvec_sum,
+	COMBINEFUNC = halfvec_combine,
+	INITCOND = '{0}',
 	PARALLEL = SAFE
 );
 

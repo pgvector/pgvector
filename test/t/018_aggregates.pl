@@ -47,17 +47,17 @@ sub test_aggregate
 	is($res, '');
 
 	# Test halfvec
-	$res = $node->safe_psql("postgres", "SELECT $agg(v::halfvec) FROM tst;");
 	if ($agg eq 'avg')
 	{
+		$res = $node->safe_psql("postgres", "SELECT $agg(v::halfvec) FROM tst;");
 		like($res, qr/\[1\.5/);
 		like($res, qr/,2\.5/);
 		like($res, qr/,3\.5/);
 	}
 	else
 	{
-		# Does not raise overflow error in this instance due to loss of precision
-		is($res, "[24576,24576,49152]");
+		my ($ret, $stdout, $stderr) = $node->psql("postgres", "SELECT $agg(v::halfvec) FROM tst;");
+		like($stderr, qr/value out of range: overflow/);
 	}
 
 	# Test halfvec no matching rows
