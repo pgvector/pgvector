@@ -215,6 +215,12 @@ DROP TABLE t;
 CREATE TABLE t (val vector(2001));
 CREATE INDEX ON t USING hnsw (val vector_l2_ops);
 ERROR:  vector column cannot have more than 2000 dimensions for hnsw index
+HINT:  Use halfvec or binary quantization.
+DROP TABLE t;
+CREATE TABLE t (val vector(4001));
+CREATE INDEX ON t USING hnsw (val vector_l2_ops);
+ERROR:  vector column cannot have more than 2000 dimensions for hnsw index
+HINT:  Use binary quantization if possible.
 DROP TABLE t;
 -- properties
 SELECT pg_indexam_has_property(oid, 'distance_orderable') FROM pg_am WHERE amname = 'hnsw';

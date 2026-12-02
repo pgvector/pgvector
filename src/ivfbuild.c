@@ -352,9 +352,19 @@ InitBuildState(IvfflatBuildState * buildstate, Relation heap, Relation index, In
 				 errmsg("column does not have dimensions")));
 
 	if (buildstate->dimensions > buildstate->typeInfo->maxDimensions)
+	{
+		char	   *hint = NULL;
+
+		if (buildstate->dimensions <= IVFFLAT_MAX_DIM * 2)
+			hint = "Use halfvec or binary quantization.";
+		else if (buildstate->dimensions <= IVFFLAT_MAX_DIM * 32)
+			hint = "Use binary quantization if possible.";
+
 		ereport(ERROR,
 				(errcode(ERRCODE_PROGRAM_LIMIT_EXCEEDED),
-				 errmsg("%s column cannot have more than %d dimensions for ivfflat index", buildstate->typeInfo->typeName, buildstate->typeInfo->maxDimensions)));
+				 errmsg("%s column cannot have more than %d dimensions for ivfflat index", buildstate->typeInfo->typeName, buildstate->typeInfo->maxDimensions),
+				 (hint != NULL ? errhint("%s", hint) : 0)));
+	}
 
 	buildstate->reltuples = 0;
 	buildstate->indtuples = 0;

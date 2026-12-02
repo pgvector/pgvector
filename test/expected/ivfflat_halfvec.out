@@ -92,6 +92,7 @@ DROP TABLE t;
 CREATE TABLE t (val halfvec(4001));
 CREATE INDEX ON t USING ivfflat (val halfvec_l2_ops);
 ERROR:  halfvec column cannot have more than 4000 dimensions for ivfflat index
+HINT:  Use binary quantization if possible.
 DROP TABLE t;
 -- memory
 SET maintenance_work_mem = '1MB';

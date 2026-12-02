@@ -105,6 +105,10 @@ CREATE TABLE t (val vector(2001));
 CREATE INDEX ON t USING ivfflat (val vector_l2_ops);
 DROP TABLE t;
 
+CREATE TABLE t (val vector(4001));
+CREATE INDEX ON t USING ivfflat (val vector_l2_ops);
+DROP TABLE t;
+
 -- memory
 
 SET maintenance_work_mem = '1MB';

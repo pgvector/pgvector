@@ -705,9 +705,19 @@ InitBuildState(HnswBuildState * buildstate, Relation heap, Relation index, Index
 				 errmsg("column does not have dimensions")));
 
 	if (buildstate->dimensions > buildstate->typeInfo->maxDimensions)
+	{
+		char	   *hint = NULL;
+
+		if (buildstate->dimensions <= HNSW_MAX_DIM * 2)
+			hint = "Use halfvec or binary quantization.";
+		else if (buildstate->dimensions <= HNSW_MAX_DIM * 32)
+			hint = "Use binary quantization if possible.";
+
 		ereport(ERROR,
 				(errcode(ERRCODE_PROGRAM_LIMIT_EXCEEDED),
-				 errmsg("%s column cannot have more than %d dimensions for hnsw index", buildstate->typeInfo->typeName, buildstate->typeInfo->maxDimensions)));
+				 errmsg("%s column cannot have more than %d dimensions for hnsw index", buildstate->typeInfo->typeName, buildstate->typeInfo->maxDimensions),
+				 (hint != NULL ? errhint("%s", hint) : 0)));
+	}
 
 	if (buildstate->efConstruction / 2 < buildstate->m)
 		ereport(ERROR,
