@@ -770,6 +770,59 @@ HnswLoadUnvisitedFromMemory(char *base, HnswElement element, HnswUnvisited * unv
 	}
 }
 
+#if defined(__GNUC__) || defined(__clang__)
+#define HnswPrefetch(addr) __builtin_prefetch((addr), 0, 3)
+#else
+#define HnswPrefetch(addr) ((void) 0)
+#endif
+
+#if defined(__aarch64__)
+#define HNSW_SW_PREFETCH
+#endif
+
+#ifdef HNSW_SW_PREFETCH
+#define HNSW_PREFETCH_DISTANCE 2
+
+static pg_attribute_always_inline void
+HnswPrefetchValue(char *base, HnswElement element)
+{
+	char	   *value = DatumGetPointer(HnswGetValue(base, element));
+
+	if (value == NULL)
+		return;
+
+	HnswPrefetch(value);
+	HnswPrefetch(value + 64);
+	HnswPrefetch(value + 128);
+	HnswPrefetch(value + 192);
+}
+
+static pg_attribute_always_inline void
+HnswPrefetchItemId(Buffer buf, OffsetNumber offno)
+{
+	if (BufferIsValid(buf))
+		HnswPrefetch(PageGetItemId(BufferGetPage(buf), offno));
+}
+
+static pg_attribute_always_inline void
+HnswPrefetchTuple(Buffer buf, OffsetNumber offno)
+{
+	Page		page;
+	char	   *tup;
+
+	if (!BufferIsValid(buf))
+		return;
+
+	page = BufferGetPage(buf);
+	tup = (char *) page + (ItemIdGetOffset(PageGetItemId(page, offno)) & (BLCKSZ - 1));
+
+	HnswPrefetch(tup);
+	HnswPrefetch(tup + 64);
+	HnswPrefetch(tup + 128);
+	HnswPrefetch(tup + 192);
+}
+#endif
+
 /*
  * Load neighbor index TIDs
  */
@@ -1079,6 +1132,12 @@ HnswSearchLayer(char *base, HnswQuery * q, List *ep, int ef, int lc, Relation in
 		HnswSearchCandidate *c = HnswGetSearchCandidate(c_node, pairingheap_remove_first(C));
 		HnswSearchCandidate *f = HnswGetSearchCandidate(w_node, pairingheap_first(W));
 		HnswElement cElement;
+#ifdef HNSW_SW_PREFETCH
+		Buffer		curBuf = InvalidBuffer;
+		Buffer		nextBuf = InvalidBuffer;
+		OffsetNumber curOffno = InvalidOffsetNumber;
+		OffsetNumber nextOffno = InvalidOffsetNumber;
+#endif
 
 		if (float8_gt(c->distance, f->distance))
 			break;
@@ -1086,7 +1145,16 @@ HnswSearchLayer(char *base, HnswQuery * q, List *ep, int ef, int lc, Relation in
 		cElement = HnswPtrAccess(base, c->element);
 
 		if (inMemory)
+		{
 			HnswLoadUnvisitedFromMemory(base, cElement, searchState->unvisited, &searchState->unvisitedLength, v, lc, localNeighborhood, neighborhoodSize);
+
+#ifdef HNSW_SW_PREFETCH
+			for (int i = 0; i < searchState->unvisitedLength; i++)
+				HnswPrefetch(searchState->unvisited[i].element);
+			for (int i = 0; i < Min(HNSW_PREFETCH_DISTANCE, searchState->unvisitedLength); i++)
+				HnswPrefetchValue(base, searchState->unvisited[i].element);
+#endif
+		}
 		else
 			HnswLoadUnvisitedFromDisk(cElement, searchState->unvisited, &searchState->unvisitedLength, v, index, m, lm, lc, searchState);
 
@@ -1095,6 +1163,15 @@ HnswSearchLayer(char *base, HnswQuery * q, List *ep, int ef, int lc, Relation in
 			(*tuples) += searchState->unvisitedLength;
 
 		searchState->visited = 0;
+
+#ifdef HNSW_SW_PREFETCH
+		if (!inMemory)
+		{
+			curBuf = HnswSearchNextBuffer(searchState, &curOffno);
+			nextBuf = BufferIsValid(curBuf) ? HnswSearchNextBuffer(searchState, &nextOffno) : InvalidBuffer;
+			HnswPrefetchItemId(nextBuf, nextOffno);
+		}
+#endif
 
 		for (;;)
 		{
@@ -1110,6 +1187,11 @@ HnswSearchLayer(char *base, HnswQuery * q, List *ep, int ef, int lc, Relation in
 				if (searchState->visited >= searchState->unvisitedLength)
 					break;
 
+#ifdef HNSW_SW_PREFETCH
+				if (searchState->visited + HNSW_PREFETCH_DISTANCE < searchState->unvisitedLength)
+					HnswPrefetchValue(base, searchState->unvisited[searchState->visited + HNSW_PREFETCH_DISTANCE].element);
+#endif
+
 				eElement = searchState->unvisited[searchState->visited++].element;
 				eDistance = GetElementDistance(base, eElement, q, support);
 			}
@@ -1118,9 +1200,22 @@ HnswSearchLayer(char *base, HnswQuery * q, List *ep, int ef, int lc, Relation in
 				Buffer		buf;
 				OffsetNumber offno;
 
+#ifdef HNSW_SW_PREFETCH
+				buf = curBuf;
+				offno = curOffno;
+				if (!BufferIsValid(buf))
+					break;
+
+				curBuf = nextBuf;
+				curOffno = nextOffno;
+				nextBuf = BufferIsValid(curBuf) ? HnswSearchNextBuffer(searchState, &nextOffno) : InvalidBuffer;
+				HnswPrefetchItemId(nextBuf, nextOffno);
+				HnswPrefetchTuple(curBuf, curOffno);
+#else
 				buf = HnswSearchNextBuffer(searchState, &offno);
 				if (!BufferIsValid(buf))
 					break;
+#endif
 
 				/* Avoid any allocations if not adding */
 				eElement = NULL;

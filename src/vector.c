@@ -55,6 +55,7 @@ _PG_init(void)
 {
 	BitvecInit();
 	HalfvecInit();
+	VectorInit();
 	HnswInit();
 	IvfflatInit();
 }
