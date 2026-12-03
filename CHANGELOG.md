@@ -1,5 +1,8 @@
-## 0.9.0 (unreleased)
+## 1.0.0 (unreleased)
 
+See the [upgrade notes](README.md#1-0) to avoid a performance regression with certain queries
+
+- Enabled iterative index scans by default for HNSW
 - Added asynchronous I/O for indexes
 - Added vacuuming progress for indexes
 - Added `vector_dims` function for `sparsevec`

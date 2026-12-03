@@ -1287,6 +1287,24 @@ You can check the version in the current database with:
 SELECT extversion FROM pg_extension WHERE extname = 'vector';
 ```
 
+## Upgrade Notes
+
+### 1.0
+
+pgvector 1.0 enables iterative index scans by default for HNSW. Unfortunately, this can cause a performance regression for queries with a distance filter due to the [current behavior](https://www.postgresql.org/message-id/flat/CAOdR5yGUoMQ6j7M5hNUXrySzaqZVGf_Ne%2B8fwZMRKTFxU1nbJg%40mail.gmail.com) of the Postgres executor.
+
+```sql
+SELECT id FROM items WHERE embedding <-> '[1,2,3]' < 5 ORDER BY embedding <-> '[1,2,3]' LIMIT 5;
+```
+
+Before upgrading, update these queries to use a materialized CTE and place the distance filter outside of it.
+
+```sql
+WITH nearest_results AS MATERIALIZED (
+    SELECT id, embedding <-> '[1,2,3]' AS distance FROM items ORDER BY distance LIMIT 5
+) SELECT id FROM nearest_results WHERE distance < 5 ORDER BY distance;
+```
+
 ## Thanks
 
 Thanks to:
