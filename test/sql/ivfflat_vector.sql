@@ -154,3 +154,10 @@ RESET jit;
 
 DROP TABLE t;
 RESET work_mem;
+
+-- k-means zero norm
+
+CREATE TABLE t (val vector(2));
+INSERT INTO t (val) VALUES ('[1,0]'), ('[-1,0]');
+CREATE INDEX ON t USING ivfflat (val vector_cosine_ops) WITH (lists = 1);
+DROP TABLE t;
