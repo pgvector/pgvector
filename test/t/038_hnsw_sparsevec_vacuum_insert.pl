@@ -19,7 +19,7 @@ sub random_sparsevec
 	my ($nnz) = @_;
 	my @elements;
 	my %indices;
-	while (keys %indices < $nnz)
+	while (@elements < $nnz)
 	{
 		my $index = int(rand(100000)) + 1;
 		if (!exists($indices{$index}))
