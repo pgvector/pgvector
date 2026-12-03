@@ -782,7 +782,7 @@ MarkDeleted(HnswVacuumState * vacuumstate)
 			if (etup->deleted)
 			{
 				/* Set to first free page */
-				if (!BlockNumberIsValid(insertPage))
+				if (!useFsm && !BlockNumberIsValid(insertPage))
 					insertPage = blkno;
 
 				continue;
