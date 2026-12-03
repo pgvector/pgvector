@@ -849,7 +849,7 @@ MarkDeleted(HnswVacuumState * vacuumstate)
 		if (useFsm)
 		{
 			/* Update free space map */
-			HnswRecordPageWithFreeSpace(index, blkno, page);
+			HnswRecordPageWithFreeSpace(index, blkno, page, vacuumstate->m);
 
 			/* Set to last page */
 			insertPage = blkno;

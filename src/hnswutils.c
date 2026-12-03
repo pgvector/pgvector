@@ -1562,7 +1562,7 @@ HnswFindElementNeighbors(char *base, HnswElement element, HnswElement entryPoint
  * Record free space
  */
 void
-HnswRecordPageWithFreeSpace(Relation index, BlockNumber blkno, Page page)
+HnswRecordPageWithFreeSpace(Relation index, BlockNumber blkno, Page page, int m)
 {
 	Size		freeSpace = 0;
 	OffsetNumber maxoffno = PageGetMaxOffsetNumber(page);
@@ -1572,8 +1572,6 @@ HnswRecordPageWithFreeSpace(Relation index, BlockNumber blkno, Page page)
 		ItemId		eitemid = PageGetItemId(page, offno);
 		HnswElementTuple etup = (HnswElementTuple) PageGetItem(page, eitemid);
 		Size		itemsize;
-		BlockNumber neighborPage;
-		OffsetNumber neighborOffno;
 
 		/* Skip neighbor tuples */
 		if (!HnswIsElementTuple(etup))
@@ -1583,19 +1581,24 @@ HnswRecordPageWithFreeSpace(Relation index, BlockNumber blkno, Page page)
 		if (!etup->deleted)
 			continue;
 
-		/* Get neighbor page */
-		neighborPage = ItemPointerGetBlockNumber(&etup->neighbortid);
-		neighborOffno = ItemPointerGetOffsetNumber(&etup->neighbortid);
-
-		/* Keep track of largest tuple pair that will fit */
-		itemsize = ItemIdGetLength(eitemid);
-		if (neighborPage == blkno)
-			itemsize += ItemIdGetLength(PageGetItemId(page, neighborOffno)) + sizeof(ItemIdData);
+		/* Keep track of largest element tuple that will fit */
+		itemsize = ItemIdGetLength(eitemid) + PageGetExactFreeSpace(page);
 
 		freeSpace = Max(freeSpace, itemsize);
 	}
 
-	freeSpace += PageGetFreeSpace(page);
+	/*
+	 * If no deleted element tuples, calculate largest element tuple that will
+	 * fit along with neighbor tuple
+	 */
+	if (freeSpace == 0)
+	{
+		Size		pageSpace = PageGetFreeSpace(page);
+		Size		ntupSpace = HNSW_NEIGHBOR_TUPLE_SIZE(0, m) + sizeof(ItemIdData);
+
+		if (pageSpace > ntupSpace)
+			freeSpace = pageSpace - ntupSpace;
+	}
 
 	RecordPageWithFreeSpace(index, blkno, freeSpace);
 }

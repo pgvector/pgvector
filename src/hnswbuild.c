@@ -1162,7 +1162,7 @@ BuildGraph(HnswBuildState * buildstate)
  * Record free space
  */
 static void
-RecordFreeSpace(Relation index)
+RecordFreeSpace(Relation index, int m)
 {
 	BlockNumber blkno = HNSW_HEAD_BLKNO;
 
@@ -1176,7 +1176,7 @@ RecordFreeSpace(Relation index)
 		page = BufferGetPage(buf);
 
 		/* Update free space map */
-		HnswRecordPageWithFreeSpace(index, blkno, page);
+		HnswRecordPageWithFreeSpace(index, blkno, page, m);
 
 		blkno = HnswPageGetOpaque(page)->nextblkno;
 		UnlockReleaseBuffer(buf);
@@ -1205,7 +1205,7 @@ BuildIndex(Relation heap, Relation index, IndexInfo *indexInfo,
 		log_newpage_range(index, forkNum, 0, RelationGetNumberOfBlocksInFork(index, forkNum), true);
 
 	if (buildstate->typeInfo->useFsm && forkNum == MAIN_FORKNUM)
-		RecordFreeSpace(index);
+		RecordFreeSpace(index, buildstate->m);
 
 	FreeBuildState(buildstate);
 }

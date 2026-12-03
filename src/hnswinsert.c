@@ -168,7 +168,7 @@ AddElementOnDisk(Relation index, HnswElement e, int m, BlockNumber *updatedInser
 	uint8		tupleVersion;
 	char	   *base = NULL;
 	bool		useFsm = !building && HnswGetTypeInfo(index)->useFsm;
-	bool		tryFsm;
+	bool		tryFsm = useFsm;
 	int			fsmTries = 0;
 	bool		fsmPage;
 	BlockNumber fsmHistory[HNSW_MAX_FSM_TRIES];
@@ -188,16 +188,13 @@ AddElementOnDisk(Relation index, HnswElement e, int m, BlockNumber *updatedInser
 	ntup = palloc0(ntupSize);
 	HnswSetNeighborTuple(base, ntup, e, m);
 
-	/* Ensure within MaxFSMRequestSize */
-	tryFsm = useFsm && combinedSize <= MaxHeapTupleSize;
-
 	/* Find a page (or two if needed) to insert the tuples */
 	for (;;)
 	{
 		/* Try free space map */
 		if (tryFsm && fsmTries < HNSW_MAX_FSM_TRIES)
 		{
-			currentPage = GetPageWithFreeSpace(index, combinedSize);
+			currentPage = GetPageWithFreeSpace(index, etupSize);
 			fsmHistory[fsmTries++] = currentPage;
 
 			/*
@@ -388,10 +385,10 @@ AddElementOnDisk(Relation index, HnswElement e, int m, BlockNumber *updatedInser
 	/* Update free space map */
 	if (useFsm)
 	{
-		HnswRecordPageWithFreeSpace(index, e->blkno, page);
+		HnswRecordPageWithFreeSpace(index, e->blkno, page, m);
 
 		if (e->neighborPage != e->blkno)
-			HnswRecordPageWithFreeSpace(index, e->neighborPage, npage);
+			HnswRecordPageWithFreeSpace(index, e->neighborPage, npage, m);
 	}
 
 	/* Commit */
