@@ -15,6 +15,7 @@
 #include "fmgr.h"
 #include "ivfflat.h"
 #include "nodes/pg_list.h"
+#include "optimizer/cost.h"
 #include "utils/catcache.h"
 #include "utils/float.h"
 #include "utils/guc.h"
@@ -105,8 +106,12 @@ ivfflatcostestimate(PlannerInfo *root, IndexPath *path, double loop_count,
 	double		startupPages;
 	double		spc_seq_page_cost;
 
-	/* Never use index without order */
-	if (path->indexorderbys == NIL)
+	/*
+	 * Never use index without order, or when planner expects all tuples are
+	 * needed and seq scans are enabled, since index scans can return less
+	 * tuples (and not all tuples are indexed)
+	 */
+	if (path->indexorderbys == NIL || (root->tuple_fraction <= 0 && enable_seqscan))
 	{
 		*indexStartupCost = get_float8_infinity();
 		*indexTotalCost = get_float8_infinity();
