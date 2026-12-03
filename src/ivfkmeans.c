@@ -493,9 +493,7 @@ CheckNorms(VectorArray centers, Relation index)
 
 	for (int i = 0; i < centers->length; i++)
 	{
-		double		norm = DatumGetFloat8(FunctionCall1Coll(normprocinfo, collation, PointerGetDatum(VectorArrayGet(centers, i))));
-
-		if (norm == 0)
+		if (!IvfflatCheckNorm(normprocinfo, collation, PointerGetDatum(VectorArrayGet(centers, i))))
 			elog(ERROR, "Zero norm detected. Please report a bug.");
 	}
 }
