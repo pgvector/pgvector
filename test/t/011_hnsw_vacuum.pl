@@ -44,4 +44,14 @@ my $res = $node->safe_psql("postgres", qq(
 ));
 is($res, 123);
 
+# Delete all but likely entry point
+$node->safe_psql("postgres", "INSERT INTO tst VALUES (1, ARRAY[$array_sql]);");
+$node->safe_psql("postgres", "DELETE FROM tst WHERE i = 1;");
+$node->safe_psql("postgres", "VACUUM (INDEX_CLEANUP ON) tst;");
+$res = $node->safe_psql("postgres", qq(
+	SET enable_seqscan = off;
+	SELECT i FROM tst ORDER BY v <-> '[0,0,0]' LIMIT 10;
+));
+is($res, 123);
+
 done_testing();
