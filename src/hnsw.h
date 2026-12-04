@@ -540,7 +540,7 @@ HnswGetNeighbors(char *base, HnswElement element, int lc)
 	HnswNeighborArrayPtr *neighborList = HnswPtrAccess(base, element->neighbors);
 
 	/* Safety check */
-	if (lc < 0 || lc > element->level)
+	if (neighborList == NULL || lc < 0 || lc > element->level)
 		elog(ERROR, "level out of bounds");
 
 	return HnswPtrAccess(base, neighborList[lc]);
