@@ -31,9 +31,9 @@
 #include "catalog/pg_opfamily.h"
 #endif
 
-int			ivfflat_probes;
-int			ivfflat_iterative_scan;
-int			ivfflat_max_probes;
+int			ivfflat_probes = IVFFLAT_DEFAULT_PROBES;
+int			ivfflat_iterative_scan = IVFFLAT_ITERATIVE_SCAN_OFF;
+int			ivfflat_max_probes = IVFFLAT_MAX_LISTS;
 static relopt_kind ivfflat_relopt_kind;
 
 static const struct config_enum_entry ivfflat_iterative_scan_options[] = {
