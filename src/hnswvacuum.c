@@ -360,7 +360,7 @@ RepairGraphEntryPoint(HnswVacuumState * vacuumstate)
 
 		ItemPointerSet(&epData, entryPoint->blkno, entryPoint->offno);
 
-		/* Ensure highest point is loaded */
+		/* Ensure highest point is loaded for level */
 		if (highestPoint != NULL && !highestPointLoaded)
 			elog(ERROR, "highest point not loaded");
 
