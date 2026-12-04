@@ -374,13 +374,7 @@ RepairGraphEntryPoint(HnswVacuumState * vacuumstate)
 			HnswLoadElement(entryPoint, NULL, NULL, index, support, true, NULL);
 
 			if (NeedsUpdated(vacuumstate, entryPoint))
-			{
-				/* Reset neighbors from previous update */
-				if (highestPoint != NULL)
-					HnswPtrStore((char *) NULL, highestPoint->neighbors, (HnswNeighborArrayPtr *) NULL);
-
 				RepairGraphElement(vacuumstate, entryPoint, highestPoint);
-			}
 		}
 	}
 
