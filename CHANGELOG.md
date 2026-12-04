@@ -11,6 +11,7 @@
 - Improved performance of HNSW inserts with `sparsevec`
 - Improved `amvalidate` for indexes
 - Improved property testing for indexes
+- Reduced memory usage for HNSW vacuuming
 - Fixed possible error with iterative index scans during HNSW vacuuming
 - Fixed broken HOT chain handling for parallel index builds
 - Fixed buffer usage statistics for parallel index builds

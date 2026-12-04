@@ -548,7 +548,7 @@ HnswGetDistance(Datum a, Datum b, HnswSupport * support)
  * Load an element and optionally get its distance from q
  */
 static void
-HnswLoadElementImpl(Buffer buf, OffsetNumber offno, double *distance, HnswQuery * q, Relation index, HnswSupport * support, bool loadVec, double *maxDistance, HnswElement * element)
+HnswLoadElementImpl(Buffer buf, OffsetNumber offno, double *distance, HnswQuery * q, Relation index, HnswSupport * support, bool loadVec, double *maxDistance, HnswElement * element, bool vacuuming)
 {
 	Page		page;
 	HnswElementTuple etup;
@@ -579,7 +579,7 @@ HnswLoadElementImpl(Buffer buf, OffsetNumber offno, double *distance, HnswQuery 
 		if (*element == NULL)
 			*element = HnswInitElementFromBlock(BufferGetBlockNumber(buf), offno);
 
-		HnswLoadElementFromTuple(*element, etup, true, loadVec);
+		HnswLoadElementFromTuple(*element, etup, true, vacuuming ? ItemPointerIsValid(&etup->heaptids[0]) : loadVec);
 	}
 
 	UnlockReleaseBuffer(buf);
@@ -593,7 +593,7 @@ HnswLoadElement(HnswElement element, double *distance, HnswQuery * q, Relation i
 {
 	Buffer		buf = ReadBuffer(index, element->blkno);
 
-	HnswLoadElementImpl(buf, element->offno, distance, q, index, support, loadVec, maxDistance, &element);
+	HnswLoadElementImpl(buf, element->offno, distance, q, index, support, loadVec, maxDistance, &element, false);
 }
 
 /*
@@ -1124,7 +1124,7 @@ HnswSearchLayer(char *base, HnswQuery * q, List *ep, int ef, int lc, Relation in
 
 				/* Avoid any allocations if not adding */
 				eElement = NULL;
-				HnswLoadElementImpl(buf, offno, &eDistance, q, index, support, inserting, alwaysAdd || discarded != NULL ? NULL : &f->distance, &eElement);
+				HnswLoadElementImpl(buf, offno, &eDistance, q, index, support, inserting, alwaysAdd || discarded != NULL ? NULL : &f->distance, &eElement, skipElement != NULL);
 
 				if (eElement == NULL)
 					continue;
