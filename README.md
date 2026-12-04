@@ -1305,6 +1305,12 @@ WITH nearest_results AS MATERIALIZED (
 ) SELECT id FROM nearest_results WHERE distance < 5 ORDER BY distance;
 ```
 
+Or you can disable iterative index scans by default.
+
+```sql
+ALTER DATABASE mydb SET hnsw.iterative_scan = off;
+```
+
 ## Thanks
 
 Thanks to:
