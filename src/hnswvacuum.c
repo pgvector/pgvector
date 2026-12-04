@@ -301,6 +301,7 @@ RepairGraphEntryPoint(HnswVacuumState * vacuumstate)
 	Relation	index = vacuumstate->index;
 	HnswSupport *support = &vacuumstate->support;
 	HnswElement highestPoint;
+	bool		highestPointLoaded = false;
 	HnswElement entryPoint;
 	MemoryContext oldCtx = MemoryContextSwitchTo(vacuumstate->tmpCtx);
 
@@ -326,6 +327,7 @@ RepairGraphEntryPoint(HnswVacuumState * vacuumstate)
 		{
 			/* Load element */
 			HnswLoadElement(highestPoint, NULL, NULL, index, support, true, NULL);
+			highestPointLoaded = true;
 
 			/* Repair if needed */
 			if (NeedsUpdated(vacuumstate, highestPoint))
@@ -347,6 +349,10 @@ RepairGraphEntryPoint(HnswVacuumState * vacuumstate)
 		ItemPointerData epData;
 
 		ItemPointerSet(&epData, entryPoint->blkno, entryPoint->offno);
+
+		/* Ensure highest point is loaded */
+		if (highestPoint != NULL && !highestPointLoaded)
+			elog(ERROR, "highest point not loaded");
 
 		if (DeletingElement(vacuumstate->deleting, &epData))
 		{
