@@ -1192,6 +1192,10 @@ If you increase `maintenance_work_mem`, make sure `--shm-size` is at least that 
 docker run --shm-size=1g ...
 ```
 
+You can also deploy it on your own server with Appdonia:
+
+[![Deploy on Appdonia](https://appdonia.com/images/badges/deploy-on-appdonia.svg)](https://appdonia.com/self-host/pgvector)
+
 ### Homebrew
 
 With Homebrew Postgres, you can use:
