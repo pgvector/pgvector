@@ -479,6 +479,7 @@ typedef struct HnswVacuumState
 
 	/* Memory */
 	MemoryContext tmpCtx;
+	MemoryContext repairCtx;
 }			HnswVacuumState;
 
 /* Methods */

@@ -242,10 +242,14 @@ RepairGraphElement(HnswVacuumState * vacuumstate, HnswElement element, HnswEleme
 	HnswNeighborTuple ntup = vacuumstate->ntup;
 	Size		ntupSize = HNSW_NEIGHBOR_TUPLE_SIZE(element->level, m);
 	char	   *base = NULL;
+	MemoryContext oldCtx;
 
 	/* Skip if element is entry point */
 	if (entryPoint != NULL && element->blkno == entryPoint->blkno && element->offno == entryPoint->offno)
 		return;
+
+	/* Use memory context */
+	oldCtx = MemoryContextSwitchTo(vacuumstate->repairCtx);
 
 	/* Init fields */
 	HnswInitNeighbors(base, element, m, NULL);
@@ -277,6 +281,10 @@ RepairGraphElement(HnswVacuumState * vacuumstate, HnswElement element, HnswEleme
 
 	/* Update neighbors */
 	HnswUpdateNeighborsOnDisk(index, support, element, m, false);
+
+	/* Reset memory context */
+	MemoryContextSwitchTo(oldCtx);
+	MemoryContextReset(vacuumstate->repairCtx);
 }
 
 /*
@@ -891,6 +899,9 @@ InitVacuumState(HnswVacuumState * vacuumstate, IndexVacuumInfo *info, IndexBulkD
 	vacuumstate->tmpCtx = AllocSetContextCreate(CurrentMemoryContext,
 												"Hnsw vacuum temporary context",
 												ALLOCSET_DEFAULT_SIZES);
+	vacuumstate->repairCtx = AllocSetContextCreate(CurrentMemoryContext,
+												   "Hnsw vacuum repair context",
+												   ALLOCSET_DEFAULT_SIZES);
 
 	HnswInitSupport(&vacuumstate->support, index);
 
@@ -910,6 +921,7 @@ FreeVacuumState(HnswVacuumState * vacuumstate)
 	tidhash_destroy(vacuumstate->deleting);
 	pfree(vacuumstate->ntup);
 	MemoryContextDelete(vacuumstate->tmpCtx);
+	MemoryContextDelete(vacuumstate->repairCtx);
 }
 
 /*
