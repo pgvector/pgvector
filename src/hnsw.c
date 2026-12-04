@@ -43,7 +43,7 @@ static const struct config_enum_entry hnsw_iterative_scan_options[] = {
 };
 
 int			hnsw_ef_search;
-int			hnsw_iterative_scan;
+int			hnsw_iterative_scan = HNSW_ITERATIVE_SCAN_STRICT;
 int			hnsw_max_scan_tuples;
 double		hnsw_scan_mem_multiplier;
 int			hnsw_lock_tranche_id;
