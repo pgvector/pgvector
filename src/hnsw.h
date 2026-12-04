@@ -476,8 +476,8 @@ typedef struct HnswVacuumState
 	struct tidhash_hash *deleting;
 	BufferAccessStrategy bas;
 	HnswNeighborTuple ntup;
-	HnswElementData highestPoint;
-	HnswElementData fallbackPoint;
+	ItemPointerData highestPoint;
+	ItemPointerData fallbackPoint;
 
 	/* Memory */
 	MemoryContext tmpCtx;
