@@ -271,12 +271,8 @@ RepairGraphElement(HnswVacuumState * vacuumstate, HnswElement element, HnswEleme
 
 	/* Reset pointers for safety */
 	HnswPtrStore(base, element->neighbors, (HnswNeighborArrayPtr *) NULL);
-	HnswPtrStore(base, element->value, (char *) NULL);
 	if (entryPoint != NULL)
-	{
-		HnswPtrStore(base, entryPoint->neighbors, (HnswNeighborArrayPtr *) NULL);
 		HnswPtrStore(base, entryPoint->value, (char *) NULL);
-	}
 
 	/* Reset memory context */
 	MemoryContextSwitchTo(oldCtx);
