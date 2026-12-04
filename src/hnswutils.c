@@ -1452,6 +1452,10 @@ RemoveElements(char *base, List *w, HnswElement skipElement)
 		if (hce->heaptidsLength == 0)
 			continue;
 
+		/* Ensure vector is loaded */
+		if (HnswPtrAccess(base, hce->value) == NULL)
+			elog(ERROR, "vector not loaded");
+
 		w2 = lappend(w2, hc);
 	}
 
