@@ -240,7 +240,12 @@ RepairGraphElement(HnswVacuumState * vacuumstate, HnswElement element, HnswEleme
 
 	/* Copy entry point to avoid updating in-place */
 	if (entryPoint != NULL)
-		entryPoint = HnswInitElementFromBlock(entryPoint->blkno, entryPoint->offno);
+	{
+		HnswElement newEntryPoint = HnswInitElementFromBlock(entryPoint->blkno, entryPoint->offno);
+
+		newEntryPoint->level = entryPoint->level;
+		entryPoint = newEntryPoint;
+	}
 
 	/* Init fields */
 	HnswInitNeighbors(base, element, m, NULL);
