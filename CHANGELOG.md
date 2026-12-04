@@ -1,5 +1,6 @@
-## 0.9.0 (unreleased)
+## 1.0.0 (unreleased)
 
+- Enabled iterative index scans by default for HNSW
 - Added asynchronous I/O for indexes
 - Added vacuuming progress for indexes
 - Added `vector_dims` function for `sparsevec`
