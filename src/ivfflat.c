@@ -43,6 +43,16 @@ static const struct config_enum_entry ivfflat_iterative_scan_options[] = {
 };
 
 /*
+ * Check probes variable
+ */
+static bool
+IvfflatCheckProbes(int *newval, void **extra, GucSource source)
+{
+	/* Reserve zero for possibly disabling index scans in future */
+	return *newval != 0;
+}
+
+/*
  * Initialize index options and variables
  */
 void
@@ -53,8 +63,8 @@ IvfflatInit(void)
 					  IVFFLAT_DEFAULT_LISTS, IVFFLAT_MIN_LISTS, IVFFLAT_MAX_LISTS, AccessExclusiveLock);
 
 	DefineCustomIntVariable("ivfflat.probes", "Sets the number of probes",
-							NULL, &ivfflat_probes,
-							IVFFLAT_DEFAULT_PROBES, IVFFLAT_MIN_LISTS, IVFFLAT_MAX_LISTS, PGC_USERSET, GUC_EXPLAIN, NULL, NULL, NULL);
+							"-1 means use sqrt(lists).", &ivfflat_probes,
+							IVFFLAT_DEFAULT_PROBES, -1, IVFFLAT_MAX_LISTS, PGC_USERSET, GUC_EXPLAIN, IvfflatCheckProbes, NULL, NULL);
 
 	DefineCustomEnumVariable("ivfflat.iterative_scan", "Sets the mode for iterative scans",
 							 NULL, &ivfflat_iterative_scan,
@@ -140,7 +150,7 @@ ivfflatcostestimate(PlannerInfo *root, IndexPath *path, double loop_count,
 		lists = IVFFLAT_DEFAULT_LISTS;
 
 	/* Get the ratio of lists that we need to visit */
-	ratio = ((double) ivfflat_probes) / lists;
+	ratio = (double) IvfflatGetProbes(lists) / lists;
 	if (ratio > 1.0)
 		ratio = 1.0;
 

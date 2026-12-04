@@ -1,6 +1,7 @@
 ## 1.0.0 (unreleased)
 
 - Enabled iterative index scans by default for HNSW
+- Changed default probes to `sqrt(lists)` for IVFFlat
 - Added asynchronous I/O for indexes
 - Added vacuuming progress for indexes
 - Added `vector_dims` function for `sparsevec`
