@@ -1448,8 +1448,11 @@ RemoveElements(char *base, List *w, HnswElement skipElement)
 		if (skipElement != NULL && hce->blkno == skipElement->blkno && hce->offno == skipElement->offno)
 			continue;
 
-		if (hce->heaptidsLength != 0)
-			w2 = lappend(w2, hc);
+		/* Skip elements being deleted */
+		if (hce->heaptidsLength == 0)
+			continue;
+
+		w2 = lappend(w2, hc);
 	}
 
 	return w2;
