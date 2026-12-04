@@ -303,8 +303,12 @@ RepairGraphEntryPoint(HnswVacuumState * vacuumstate)
 	HnswElement highestPoint;
 	bool		highestPointLoaded = false;
 	HnswElement entryPoint;
-	MemoryContext oldCtx = MemoryContextSwitchTo(vacuumstate->tmpCtx);
+	MemoryContext oldCtx;
 
+	/* Use memory context */
+	oldCtx = MemoryContextSwitchTo(vacuumstate->tmpCtx);
+
+	/* Convert TID to element if valid */
 	highestPoint = TryElementFromTid(&vacuumstate->highestPoint);
 
 	/*
