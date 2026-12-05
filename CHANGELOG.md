@@ -20,6 +20,7 @@
 - Fixed buffer usage statistics for parallel index builds
 - Fixed worker query ID for parallel index builds
 - Dropped support for Postgres 13 and 14
+- Dropped support for 32-bit systems
 
 ## 0.8.7 (2026-10-01)
 
