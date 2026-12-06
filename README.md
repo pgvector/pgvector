@@ -462,7 +462,7 @@ CREATE INDEX ON items USING hnsw (embedding vector_l2_ops) WHERE (category_id = 
 If filtering by many different values, consider [partitioning](https://www.postgresql.org/docs/current/ddl-partitioning.html).
 
 ```sql
-CREATE TABLE items (embedding vector(3), category_id int) PARTITION BY LIST(category_id);
+CREATE TABLE items (embedding vector(3), category_id int) PARTITION BY LIST (category_id);
 ```
 
 ## Multitenancy
@@ -472,7 +472,7 @@ For applications with multiple tenants, sharing an approximate index between ten
 For tenant isolation, use [list partitioning](https://www.postgresql.org/docs/current/ddl-partitioning.html) or separate tables.
 
 ```sql
-CREATE TABLE items (customer_id int, embedding vector(3)) PARTITION BY LIST(customer_id);
+CREATE TABLE items (customer_id int, embedding vector(3)) PARTITION BY LIST (customer_id);
 ```
 
 ## Iterative Index Scans
