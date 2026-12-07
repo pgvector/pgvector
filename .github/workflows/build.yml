@@ -109,10 +109,10 @@ jobs:
     # https://github.com/actions/runner-images/issues/14790
     runs-on: ubuntu-24.04
     container:
-      image: debian:12
+      image: debian:13
       options: --platform linux/386
     steps:
-      - run: apt-get update && apt-get install -y build-essential git libipc-run-perl postgresql-15 postgresql-server-dev-15 sudo
+      - run: apt-get update && apt-get install -y build-essential git libipc-run-perl postgresql-17 postgresql-server-dev-17 sudo
       - run: service postgresql start
       - run: |
           git clone https://github.com/${{ github.repository }}.git pgvector
