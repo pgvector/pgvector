@@ -26,7 +26,7 @@ InitCenters(Relation index, VectorArray samples, VectorArray centers, float *low
 	FmgrInfo   *procinfo;
 	Oid			collation;
 	float	   *weight = palloc_array_checked(float, samples->length);
-	int			numCenters = centers->maxlen;
+	int			numCenters = centers->capacity;
 	int			numSamples = samples->length;
 
 	procinfo = index_getprocinfo(index, 1, IVFFLAT_KMEANS_DISTANCE_PROC);
@@ -113,7 +113,7 @@ RandomCenters(Relation index, VectorArray centers, int dimensions, const Ivfflat
 	float	   *x = palloc_array_checked(float, dimensions);
 
 	/* Fill with random data */
-	while (centers->length < centers->maxlen)
+	while (centers->length < centers->capacity)
 	{
 		Pointer		center = VectorArrayGet(centers, centers->length++);
 
@@ -226,7 +226,7 @@ ElkanKmeans(Relation index, VectorArray samples, VectorArray centers, int dimens
 	FmgrInfo   *procinfo;
 	FmgrInfo   *normprocinfo;
 	Oid			collation;
-	int			numCenters = centers->maxlen;
+	int			numCenters = centers->capacity;
 	int			numSamples = samples->length;
 	VectorArray newCenters;
 	float	   *agg;
@@ -513,7 +513,7 @@ CheckNorms(VectorArray centers, Relation index)
 static void
 CheckCenters(Relation index, VectorArray centers, int dimensions, const IvfflatTypeInfo * typeInfo)
 {
-	if (centers->length != centers->maxlen)
+	if (centers->length != centers->capacity)
 		elog(ERROR, "Not enough centers. Please report a bug.");
 
 	CheckElements(centers, dimensions, typeInfo);

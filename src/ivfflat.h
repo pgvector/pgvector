@@ -113,7 +113,7 @@ typedef enum IvfflatIterativeScanMode
 typedef struct VectorArrayData
 {
 	int			length;
-	int			maxlen;
+	int			capacity;
 	Size		itemsize;
 	char	   *items;
 }			VectorArrayData;
@@ -360,7 +360,7 @@ VectorArraySetUncheckedLength(VectorArray arr, int offset, Pointer val)
 	Size		size = VARSIZE_ANY(val);
 
 	/* Safety check */
-	if (offset < 0 || offset >= arr->maxlen)
+	if (offset < 0 || offset >= arr->capacity)
 		elog(ERROR, "index out of bounds");
 
 	/* Safety check */
@@ -388,7 +388,7 @@ VectorArrayAdd(VectorArray arr, Pointer val)
 }
 
 /* Methods */
-VectorArray VectorArrayInit(int maxlen, Size itemsize);
+VectorArray VectorArrayInit(int capacity, Size itemsize);
 void		VectorArrayFree(VectorArray arr);
 void		IvfflatKmeans(Relation index, VectorArray samples, VectorArray centers, int dimensions, const IvfflatTypeInfo * typeInfo, Size memoryUsed);
 FmgrInfo   *IvfflatOptionalProcInfo(Relation index, uint16 procnum);

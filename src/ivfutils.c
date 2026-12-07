@@ -22,12 +22,12 @@
  * Allocate a vector array
  */
 VectorArray
-VectorArrayInit(int maxlen, Size itemsize)
+VectorArrayInit(int capacity, Size itemsize)
 {
 	VectorArray res;
 
 	/* Safety check */
-	if (maxlen < 1 || itemsize == 0)
+	if (capacity < 1 || itemsize == 0)
 		elog(ERROR, "cannot create vector array");
 
 	/* Ensure items are aligned to prevent UB */
@@ -35,9 +35,9 @@ VectorArrayInit(int maxlen, Size itemsize)
 
 	res = palloc_object(VectorArrayData);
 	res->length = 0;
-	res->maxlen = maxlen;
+	res->capacity = capacity;
 	res->itemsize = itemsize;
-	res->items = palloc_extended(mul_size(maxlen, itemsize), MCXT_ALLOC_ZERO | MCXT_ALLOC_HUGE);
+	res->items = palloc_extended(mul_size(capacity, itemsize), MCXT_ALLOC_ZERO | MCXT_ALLOC_HUGE);
 	return res;
 }
 
