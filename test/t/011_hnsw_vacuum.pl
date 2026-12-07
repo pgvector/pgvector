@@ -25,7 +25,12 @@ my $size = $node->safe_psql("postgres", "SELECT pg_total_relation_size('tst_v_id
 
 # Delete all, vacuum, and insert data
 $node->safe_psql("postgres", "DELETE FROM tst;");
-$node->safe_psql("postgres", "VACUUM tst;");
+my ($ret, $stdout, $stderr) = $node->psql("postgres", qq(
+	SET client_min_messages = DEBUG;
+	VACUUM tst;
+));
+is($ret, 0, $stderr);
+like($stderr, qr/hnsw vacuum progress: 100\.0%/);
 $node->safe_psql("postgres",
 	"INSERT INTO tst SELECT i, ARRAY[$array_sql] FROM generate_series(1, 1000) i;"
 );

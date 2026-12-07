@@ -29,7 +29,12 @@ $node->safe_psql("postgres", "CREATE TABLE tmp AS SELECT * FROM tst;");
 
 # Delete all, vacuum, and insert same data
 $node->safe_psql("postgres", "DELETE FROM tst;");
-$node->safe_psql("postgres", "VACUUM tst;");
+my ($ret, $stdout, $stderr) = $node->psql("postgres", qq(
+	SET client_min_messages = DEBUG;
+	VACUUM tst;
+));
+is($ret, 0, $stderr);
+like($stderr, qr/ivfflat vacuum progress: 100\.0%/);
 $node->safe_psql("postgres", "INSERT INTO tst SELECT * FROM tmp;");
 
 # Check size
