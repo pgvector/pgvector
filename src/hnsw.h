@@ -425,6 +425,7 @@ typedef struct HnswSearchState
 	int			maxPrefetch;
 	ItemPointerData *prefetched;
 	int			prefetchedLength;
+	int			prefetchedCapacity;
 	int			prefetchedVisited;
 	bool		prefetchDone;
 #endif

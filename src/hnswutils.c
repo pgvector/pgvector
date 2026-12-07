@@ -898,15 +898,17 @@ HnswInitSearchState(HnswSearchState * searchState, Relation index, bool maintena
 	if (!inMemory)
 	{
 		int			ioConcurrency;
+		int			capacity = HNSW_MAX_M * 2;
 
 		if (maintenance)
 			ioConcurrency = get_tablespace_maintenance_io_concurrency(index->rd_rel->reltablespace);
 		else
 			ioConcurrency = get_tablespace_io_concurrency(index->rd_rel->reltablespace);
 
-		searchState->maxPrefetch = Min(ioConcurrency, HNSW_MAX_M * 2);
-		searchState->prefetched = palloc_array_checked(ItemPointerData, HNSW_MAX_M * 2);
+		searchState->maxPrefetch = Min(Max(ioConcurrency, 0), capacity);
+		searchState->prefetched = palloc_array_checked(ItemPointerData, capacity);
 		searchState->prefetchedLength = 0;
+		searchState->prefetchedCapacity = capacity;
 		searchState->prefetchedVisited = 0;
 		searchState->prefetchDone = false;
 	}
@@ -967,6 +969,10 @@ HnswSearchNextBuffer(HnswSearchState * searchState, OffsetNumber *offno)
 				/* Return buffer if immediately available */
 				if (BufferIsValid(buf) && ReadRecentBuffer(rlocator, MAIN_FORKNUM, blkno, buf))
 					return buf;
+
+				/* Safety check */
+				if (searchState->prefetchedLength >= searchState->prefetchedCapacity)
+					elog(ERROR, "array full");
 
 				/* Otherwise, add to prefetched list */
 				indextid = &searchState->prefetched[searchState->prefetchedLength++];
