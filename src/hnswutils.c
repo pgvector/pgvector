@@ -746,7 +746,7 @@ CountElement(HnswElement skipElement, HnswElement e)
  * Load unvisited neighbors from memory
  */
 static void
-HnswLoadUnvisitedFromMemory(char *base, HnswElement element, HnswUnvisited * unvisited, int *unvisitedLength, visited_hash * v, int lc, HnswNeighborArray * localNeighborhood, Size neighborhoodSize)
+HnswLoadUnvisitedFromMemory(char *base, HnswElement element, HnswUnvisited * unvisited, int *unvisitedLength, int unvisitedCapacity, visited_hash * v, int lc, HnswNeighborArray * localNeighborhood, Size neighborhoodSize)
 {
 	/* Get the neighborhood at layer lc */
 	HnswNeighborArray *neighborhood = HnswGetNeighbors(base, element, lc);
@@ -766,7 +766,13 @@ HnswLoadUnvisitedFromMemory(char *base, HnswElement element, HnswUnvisited * unv
 		AddToVisited(base, v, hc->element, true, &found);
 
 		if (!found)
+		{
+			/* Safety check */
+			if (*unvisitedLength >= unvisitedCapacity)
+				elog(ERROR, "array full");
+
 			unvisited[(*unvisitedLength)++].element = HnswPtrAccess(base, hc->element);
+		}
 	}
 }
 
@@ -809,7 +815,7 @@ HnswLoadNeighborTids(HnswElement element, ItemPointerData *indextids, Relation i
  * Load unvisited neighbors from disk
  */
 static void
-HnswLoadUnvisitedFromDisk(HnswElement element, HnswUnvisited * unvisited, int *unvisitedLength, visited_hash * v, Relation index, int m, int lm, int lc, HnswSearchState * searchState)
+HnswLoadUnvisitedFromDisk(HnswElement element, HnswUnvisited * unvisited, int *unvisitedLength, int unvisitedCapacity, visited_hash * v, Relation index, int m, int lm, int lc, HnswSearchState * searchState)
 {
 	ItemPointerData indextids[HNSW_MAX_M * 2];
 
@@ -828,7 +834,13 @@ HnswLoadUnvisitedFromDisk(HnswElement element, HnswUnvisited * unvisited, int *u
 			tidhash_insert(v->tids, *indextid, &found);
 
 			if (!found)
+			{
+				/* Safety check */
+				if (*unvisitedLength >= unvisitedCapacity)
+					elog(ERROR, "array full");
+
 				unvisited[(*unvisitedLength)++].indextid = *indextid;
+			}
 		}
 	}
 
@@ -1031,6 +1043,8 @@ HnswSearchLayer(char *base, HnswQuery * q, List *ep, int ef, int lc, Relation in
 	bool		inMemory = index == NULL;
 
 	searchState->unvisited = palloc_array_checked(HnswUnvisited, lm);
+	searchState->unvisitedLength = 0;
+	searchState->unvisitedCapacity = lm;
 
 	if (v == NULL)
 	{
@@ -1092,9 +1106,9 @@ HnswSearchLayer(char *base, HnswQuery * q, List *ep, int ef, int lc, Relation in
 		cElement = HnswPtrAccess(base, c->element);
 
 		if (inMemory)
-			HnswLoadUnvisitedFromMemory(base, cElement, searchState->unvisited, &searchState->unvisitedLength, v, lc, localNeighborhood, neighborhoodSize);
+			HnswLoadUnvisitedFromMemory(base, cElement, searchState->unvisited, &searchState->unvisitedLength, searchState->unvisitedCapacity, v, lc, localNeighborhood, neighborhoodSize);
 		else
-			HnswLoadUnvisitedFromDisk(cElement, searchState->unvisited, &searchState->unvisitedLength, v, index, m, lm, lc, searchState);
+			HnswLoadUnvisitedFromDisk(cElement, searchState->unvisited, &searchState->unvisitedLength, searchState->unvisitedCapacity, v, index, m, lm, lc, searchState);
 
 		/* OK to count elements instead of tuples */
 		if (tuples != NULL)

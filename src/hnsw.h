@@ -433,6 +433,7 @@ typedef struct HnswSearchState
 	/* Stream data */
 	HnswUnvisited *unvisited;
 	int			unvisitedLength;
+	int			unvisitedCapacity;
 	int			visited;
 }			HnswSearchState;
 
