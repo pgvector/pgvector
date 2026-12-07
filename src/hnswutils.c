@@ -287,6 +287,10 @@ HnswInitElement(char *base, ItemPointer heaptid, int m, double ml, int maxLevel,
 void
 HnswAddHeapTid(HnswElement element, ItemPointer heaptid)
 {
+	/* Safety check */
+	if (element->heaptidsLength >= HNSW_HEAPTIDS)
+		elog(ERROR, "array full");
+
 	element->heaptids[element->heaptidsLength++] = *heaptid;
 }
 
