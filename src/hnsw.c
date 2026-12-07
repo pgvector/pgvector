@@ -279,7 +279,7 @@ hnswproperty(Oid index_oid, int attno, IndexAMProperty prop, const char *propnam
 	if (attno == 0 || prop != AMPROP_DISTANCE_ORDERABLE)
 		return false;
 
-	*res = true;
+	*res = attno == 1;
 	*isnull = false;
 	return true;
 }
