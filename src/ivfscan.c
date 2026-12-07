@@ -79,7 +79,7 @@ static void
 BinaryHeapAddUnordered(IvfflatBinaryHeap * heap, IvfflatBinaryNode node)
 {
 	/* Safety check */
-	if (heap->length >= heap->capacity)
+	if (unlikely(heap->length >= heap->capacity))
 		elog(ERROR, "heap full");
 
 	heap->nodes[heap->length++] = node;
@@ -144,7 +144,7 @@ BinaryHeapRemoveFirst(IvfflatBinaryHeap * heap)
 	IvfflatBinaryNode node;
 
 	/* Safety check */
-	if (heap->length < 1)
+	if (unlikely(heap->length < 1))
 		elog(ERROR, "heap empty");
 
 	node = heap->nodes[0];
@@ -595,7 +595,7 @@ ivfflatbeginscan(Relation index, int nkeys, int norderbys)
 	probes = IvfflatGetProbes(lists);
 
 	/* Safety check */
-	if (probes < 1)
+	if (unlikely(probes < 1))
 		elog(ERROR, "no probes");
 
 	if (ivfflat_iterative_scan != IVFFLAT_ITERATIVE_SCAN_OFF)
@@ -701,7 +701,7 @@ ivfflatgettuple(IndexScanDesc scan, ScanDirection dir)
 #endif
 
 		/* Safety check */
-		if (scan->orderByData == NULL)
+		if (unlikely(scan->orderByData == NULL))
 			elog(ERROR, "cannot scan ivfflat index without order");
 
 		/* Requires MVCC-compliant snapshot as not able to pin during sorting */

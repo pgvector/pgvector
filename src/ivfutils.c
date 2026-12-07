@@ -27,7 +27,7 @@ VectorArrayInit(int maxlen, Size itemsize)
 	VectorArray res;
 
 	/* Safety check */
-	if (maxlen < 1 || itemsize == 0)
+	if (unlikely(maxlen < 1 || itemsize == 0))
 		elog(ERROR, "cannot create vector array");
 
 	/* Ensure items are aligned to prevent UB */

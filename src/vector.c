@@ -1262,7 +1262,7 @@ sparsevec_to_vector(PG_FUNCTION_ARGS)
 		int32		index = svec->indices[i];
 
 		/* Safety check */
-		if (index < 0 || index >= dim)
+		if (unlikely(index < 0 || index >= dim))
 			elog(ERROR, "index out of bounds");
 
 		result->x[index] = values[i];

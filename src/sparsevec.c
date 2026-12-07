@@ -180,7 +180,7 @@ AppendElement(SparseVector * vec, int i, int32 index, float value)
 	float	   *values = SPARSEVEC_VALUES(vec);
 
 	/* Safety check */
-	if (i < 0 || i >= vec->nnz)
+	if (unlikely(i < 0 || i >= vec->nnz))
 		elog(ERROR, "index out of bounds");
 
 	CheckElement(value, true);

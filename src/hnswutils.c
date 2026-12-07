@@ -768,7 +768,7 @@ HnswLoadUnvisitedFromMemory(char *base, HnswElement element, HnswUnvisited * unv
 		if (!found)
 		{
 			/* Safety check */
-			if (*unvisitedLength >= unvisitedCapacity)
+			if (unlikely(*unvisitedLength >= unvisitedCapacity))
 				elog(ERROR, "array full");
 
 			unvisited[(*unvisitedLength)++].element = HnswPtrAccess(base, hc->element);
@@ -836,7 +836,7 @@ HnswLoadUnvisitedFromDisk(HnswElement element, HnswUnvisited * unvisited, int *u
 			if (!found)
 			{
 				/* Safety check */
-				if (*unvisitedLength >= unvisitedCapacity)
+				if (unlikely(*unvisitedLength >= unvisitedCapacity))
 					elog(ERROR, "array full");
 
 				unvisited[(*unvisitedLength)++].indextid = *indextid;
@@ -983,7 +983,7 @@ HnswSearchNextBuffer(HnswSearchState * searchState, OffsetNumber *offno)
 					return buf;
 
 				/* Safety check */
-				if (searchState->prefetchedLength >= searchState->prefetchedCapacity)
+				if (unlikely(searchState->prefetchedLength >= searchState->prefetchedCapacity))
 					elog(ERROR, "array full");
 
 				/* Otherwise, add to prefetched list */

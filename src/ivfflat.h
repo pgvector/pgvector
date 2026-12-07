@@ -348,7 +348,7 @@ static inline Pointer
 VectorArrayGet(VectorArray arr, int offset)
 {
 	/* Safety check */
-	if (offset < 0 || offset >= arr->length)
+	if (unlikely(offset < 0 || offset >= arr->length))
 		elog(ERROR, "index out of bounds");
 
 	return ((char *) arr->items) + (offset * arr->itemsize);
@@ -360,11 +360,11 @@ VectorArraySetUncheckedLength(VectorArray arr, int offset, Pointer val)
 	Size		size = VARSIZE_ANY(val);
 
 	/* Safety check */
-	if (offset < 0 || offset >= arr->maxlen)
+	if (unlikely(offset < 0 || offset >= arr->maxlen))
 		elog(ERROR, "index out of bounds");
 
 	/* Safety check */
-	if (size > arr->itemsize)
+	if (unlikely(size > arr->itemsize))
 		elog(ERROR, "item too large");
 
 	memcpy(((char *) arr->items) + (offset * arr->itemsize), val, size);
@@ -374,7 +374,7 @@ static inline void
 VectorArraySet(VectorArray arr, int offset, Pointer val)
 {
 	/* Safety check */
-	if (offset >= arr->length)
+	if (unlikely(offset >= arr->length))
 		elog(ERROR, "index out of bounds");
 
 	VectorArraySetUncheckedLength(arr, offset, val);

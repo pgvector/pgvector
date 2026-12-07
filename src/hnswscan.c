@@ -217,7 +217,7 @@ hnswgettuple(IndexScanDesc scan, ScanDirection dir)
 #endif
 
 		/* Safety check */
-		if (scan->orderByData == NULL)
+		if (unlikely(scan->orderByData == NULL))
 			elog(ERROR, "cannot scan hnsw index without order");
 
 		/* Requires MVCC-compliant snapshot as not able to maintain a pin */
