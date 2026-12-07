@@ -1168,14 +1168,14 @@ This adds pgvector to the [Postgres image](https://hub.docker.com/_/postgres) (r
 Supported tags are:
 
 - `pg19-trixie`, `0.8.7-pg19-trixie`
-- `pg19-bookworm`, `0.8.7-pg19-bookworm`, `pg19`, `0.8.7-pg19`
 - `pg18-trixie`, `0.8.7-pg18-trixie`
-- `pg18-bookworm`, `0.8.7-pg18-bookworm`, `pg18`, `0.8.7-pg18`
 - `pg17-trixie`, `0.8.7-pg17-trixie`
-- `pg17-bookworm`, `0.8.7-pg17-bookworm`, `pg17`, `0.8.7-pg17`
 - `pg16-trixie`, `0.8.7-pg16-trixie`
-- `pg16-bookworm`, `0.8.7-pg16-bookworm`, `pg16`, `0.8.7-pg16`
 - `pg15-trixie`, `0.8.7-pg15-trixie`
+- `pg19-bookworm`, `0.8.7-pg19-bookworm`, `pg19`, `0.8.7-pg19`
+- `pg18-bookworm`, `0.8.7-pg18-bookworm`, `pg18`, `0.8.7-pg18`
+- `pg17-bookworm`, `0.8.7-pg17-bookworm`, `pg17`, `0.8.7-pg17`
+- `pg16-bookworm`, `0.8.7-pg16-bookworm`, `pg16`, `0.8.7-pg16`
 - `pg15-bookworm`, `0.8.7-pg15-bookworm`, `pg15`, `0.8.7-pg15`
 
 You can also build the image manually:
