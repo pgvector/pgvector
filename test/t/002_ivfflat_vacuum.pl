@@ -34,7 +34,10 @@ my ($ret, $stdout, $stderr) = $node->psql("postgres", qq(
 	VACUUM tst;
 ));
 is($ret, 0, $stderr);
-like($stderr, qr/ivfflat vacuum progress: 100\.0%/);
+if (int($node->safe_psql("postgres", "SHOW server_version_num")) < 200000)
+{
+	like($stderr, qr/ivfflat vacuum progress: 100\.0%/);
+}
 $node->safe_psql("postgres", "INSERT INTO tst SELECT * FROM tmp;");
 
 # Check size
