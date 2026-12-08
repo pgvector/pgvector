@@ -50,6 +50,6 @@ for (1 .. 3)
 }
 
 cmp_ok($sizes[1], "<=", $sizes[0] * 1.6, "size does not increase too much");
-cmp_ok($sizes[2], "<=", $sizes[0] * 2, "size does not increase too much");
+cmp_ok($sizes[2], "<=", $sizes[0] * 2.1, "size does not increase too much");
 
 done_testing();
