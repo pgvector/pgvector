@@ -1270,7 +1270,7 @@ ALTER DATABASE dbname SET hnsw.iterative_scan = off;
 
 #### IVFFlat
 
-The default number of probes is now `sqrt(lists)`.
+The default number of probes is now `sqrt(lists)` for better recall when not set.
 
 #### I/O
 
