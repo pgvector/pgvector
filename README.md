@@ -23,7 +23,7 @@ Compile and install the extension (supports Postgres 15+)
 
 ```sh
 cd /tmp
-git clone --branch v0.8.7 https://github.com/pgvector/pgvector.git
+git clone --branch v1.0.0 https://github.com/pgvector/pgvector.git
 cd pgvector
 make
 make install # may need sudo
@@ -40,7 +40,7 @@ Ensure [C++ support in Visual Studio](https://learn.microsoft.com/en-us/cpp/buil
 ```cmd
 set "PGROOT=C:\Program Files\PostgreSQL\19"
 cd %TEMP%
-git clone --branch v0.8.7 https://github.com/pgvector/pgvector.git
+git clone --branch v1.0.0 https://github.com/pgvector/pgvector.git
 cd pgvector
 nmake /F Makefile.win
 nmake /F Makefile.win install
@@ -1122,21 +1122,21 @@ This adds pgvector to the [Postgres image](https://hub.docker.com/_/postgres) (r
 
 Supported tags are:
 
-- `pg19-trixie`, `0.8.7-pg19-trixie`
-- `pg18-trixie`, `0.8.7-pg18-trixie`
-- `pg17-trixie`, `0.8.7-pg17-trixie`
-- `pg16-trixie`, `0.8.7-pg16-trixie`
-- `pg15-trixie`, `0.8.7-pg15-trixie`
-- `pg19-bookworm`, `0.8.7-pg19-bookworm`, `pg19`, `0.8.7-pg19`
-- `pg18-bookworm`, `0.8.7-pg18-bookworm`, `pg18`, `0.8.7-pg18`
-- `pg17-bookworm`, `0.8.7-pg17-bookworm`, `pg17`, `0.8.7-pg17`
-- `pg16-bookworm`, `0.8.7-pg16-bookworm`, `pg16`, `0.8.7-pg16`
-- `pg15-bookworm`, `0.8.7-pg15-bookworm`, `pg15`, `0.8.7-pg15`
+- `pg19-trixie`, `1.0.0-pg19-trixie`, `pg19`, `1.0.0-pg19`
+- `pg18-trixie`, `1.0.0-pg18-trixie`, `pg18`, `1.0.0-pg18`
+- `pg17-trixie`, `1.0.0-pg17-trixie`, `pg17`, `1.0.0-pg17`
+- `pg16-trixie`, `1.0.0-pg16-trixie`, `pg16`, `1.0.0-pg16`
+- `pg15-trixie`, `1.0.0-pg15-trixie`, `pg15`, `1.0.0-pg15`
+- `pg19-bookworm`, `1.0.0-pg19-bookworm`
+- `pg18-bookworm`, `1.0.0-pg18-bookworm`
+- `pg17-bookworm`, `1.0.0-pg17-bookworm`
+- `pg16-bookworm`, `1.0.0-pg16-bookworm`
+- `pg15-bookworm`, `1.0.0-pg15-bookworm`
 
 You can also build the image manually:
 
 ```sh
-git clone --branch v0.8.7 https://github.com/pgvector/pgvector.git
+git clone --branch v1.0.0 https://github.com/pgvector/pgvector.git
 cd pgvector
 docker build --pull --build-arg PG_MAJOR=19 -t myuser/pgvector .
 ```

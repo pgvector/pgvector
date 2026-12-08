@@ -5,7 +5,7 @@ ARG DEBIAN_CODENAME=trixie
 FROM postgres:$PG_MAJOR-$DEBIAN_CODENAME
 ARG PG_MAJOR
 
-ADD https://github.com/pgvector/pgvector.git#v0.8.7 /tmp/pgvector
+ADD https://github.com/pgvector/pgvector.git#v1.0.0 /tmp/pgvector
 
 RUN apt-get update && \
 		apt-mark hold locales && \

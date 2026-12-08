@@ -1,4 +1,4 @@
-## 1.0.0 (unreleased)
+## 1.0.0 (2026-12-08)
 
 See [these notes](https://github.com/pgvector/pgvector#10) when upgrading.
 
