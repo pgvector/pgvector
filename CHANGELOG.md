@@ -1,5 +1,7 @@
 ## 1.0.0 (unreleased)
 
+See [these notes](https://github.com/pgvector/pgvector#10) when upgrading.
+
 - Enabled iterative index scans by default for HNSW
 - Changed default probes to `sqrt(lists)` for IVFFlat
 - Added asynchronous I/O for indexes
