@@ -1286,7 +1286,7 @@ SHOW effective_io_concurrency;
 
 #### Docker
 
-Docker tags now use Trixie by default to match the [Postgres image](https://hub.docker.com/_/postgres).
+Docker tags now use Trixie by default to match the [Postgres image](https://hub.docker.com/_/postgres). Tags for Bookworm are [still supported](#docker).
 
 ## Thanks
 
