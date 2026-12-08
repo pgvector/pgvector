@@ -16,9 +16,13 @@
 - Improved property testing for indexes
 - Reduced memory usage for HNSW vacuuming
 - Fixed possible error with iterative index scans during HNSW vacuuming
+- Fixed index scans being used without `LIMIT`
+- Fixed ordering of NaN distances for index scans
+- Fixed space reuse for IVFFlat in certain cases
 - Fixed broken HOT chain handling for parallel index builds
 - Fixed buffer usage statistics for parallel index builds
 - Fixed worker query ID for parallel index builds
+- Switched to compiling for portability by default
 - Dropped support for Postgres 13 and 14
 
 ## 0.8.7 (2026-10-01)
