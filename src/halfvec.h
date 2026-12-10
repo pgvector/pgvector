@@ -81,7 +81,7 @@
 
 #ifdef FLT16_SUPPORT
 #define half _Float16
-#define HALF_MAX FLT16_MAX
+#define HALF_MAX __FLT16_MAX__
 #else
 #define half uint16
 #define HALF_MAX 65504
