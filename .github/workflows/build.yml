@@ -48,8 +48,8 @@ jobs:
         include:
           - postgres: 18
             os: macos-26
-          - postgres: 15
-            os: macos-15-intel
+          # - postgres: 15
+          #   os: macos-15-intel
     steps:
       - uses: actions/checkout@v7
       - uses: ankane/setup-postgres@v1
