@@ -1,0 +1,19 @@
+# syntax=docker/dockerfile:1
+
+ARG PG_MAJOR=19
+ARG ALPINE_VERSION=3.25
+FROM postgres:$PG_MAJOR-alpine$ALPINE_VERSION
+ARG PG_MAJOR
+
+ADD https://github.com/pgvector/pgvector.git#v1.0.0 /tmp/pgvector
+
+RUN apk add --update build-base $DOCKER_PG_LLVM_DEPS && \
+        cd /tmp/pgvector && \
+        make clean && \
+        make && \
+        make install && \
+        mkdir -p /usr/share/doc/pgvector && \
+        cp LICENSE README.md /usr/share/doc/pgvector && \
+        rm -r /tmp/pgvector && \
+        apk del build-base $DOCKER_PG_LLVM_DEPS && \
+        rm -rf /var/cache/apk/*
