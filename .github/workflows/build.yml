@@ -135,7 +135,7 @@ jobs:
     container:
       image: alpine:3.25
     steps:
-      - run: apk add --update build-base git openrc postgresql19 postgresql19-dev
+      - run: apk add --update build-base git openrc perl perl-ipc-run perl-test-harness-utils postgresql19 postgresql19-dev
       - run: mkdir /run/openrc && touch /run/openrc/softlevel && rc-update add postgresql && rc-service postgresql start
       - run: |
           git clone https://github.com/${{ github.repository }}.git pgvector
@@ -146,6 +146,7 @@ jobs:
           make install
           chown -R postgres .
           su postgres -c "make installcheck"
+          su postgres -c "make prove_installcheck"
         env:
           PG_CFLAGS: -DUSE_ASSERT_CHECKING -Wall -Wextra -Werror -Wno-unused-parameter -Wno-sign-compare
       - if: ${{ failure() }}
