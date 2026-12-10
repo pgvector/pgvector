@@ -128,7 +128,7 @@ jobs:
   #         PG_CFLAGS: -DUSE_ASSERT_CHECKING -Wall -Wextra -Werror -Wno-unused-parameter -Wno-sign-compare
   #     - if: ${{ failure() }}
   #       run: cat pgvector/regression.diffs
-  alpine:
+  musl:
     if: ${{ !startsWith(github.ref_name, 'mac') && !startsWith(github.ref_name, 'windows') }}
     # https://github.com/actions/runner-images/issues/14790
     runs-on: ubuntu-24.04
