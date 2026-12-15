@@ -18,6 +18,7 @@
 #include "utils/fmgrprotos.h"
 #include "utils/lsyscache.h"
 #include "vector.h"
+#include "vecutils.h"
 
 #if PG_VERSION_NUM >= 160000
 #include "varatt.h"
@@ -827,8 +828,8 @@ FUNCTION_PREFIX PG_FUNCTION_INFO_V1(sparsevec_l2_distance);
 Datum
 sparsevec_l2_distance(PG_FUNCTION_ARGS)
 {
-	SparseVector *a = PG_GETARG_SPARSEVEC_P(0);
-	SparseVector *b = PG_GETARG_SPARSEVEC_P(1);
+	SparseVector *a = PG_GETARG_SPARSEVEC_DIST_P(0);
+	SparseVector *b = PG_GETARG_SPARSEVEC_DIST_P(1);
 
 	CheckDims(a, b);
 
@@ -843,8 +844,8 @@ FUNCTION_PREFIX PG_FUNCTION_INFO_V1(sparsevec_l2_squared_distance);
 Datum
 sparsevec_l2_squared_distance(PG_FUNCTION_ARGS)
 {
-	SparseVector *a = PG_GETARG_SPARSEVEC_P(0);
-	SparseVector *b = PG_GETARG_SPARSEVEC_P(1);
+	SparseVector *a = PG_GETARG_SPARSEVEC_DIST_P(0);
+	SparseVector *b = PG_GETARG_SPARSEVEC_DIST_P(1);
 
 	CheckDims(a, b);
 
@@ -858,8 +859,8 @@ FUNCTION_PREFIX PG_FUNCTION_INFO_V1(sparsevec_inner_product);
 Datum
 sparsevec_inner_product(PG_FUNCTION_ARGS)
 {
-	SparseVector *a = PG_GETARG_SPARSEVEC_P(0);
-	SparseVector *b = PG_GETARG_SPARSEVEC_P(1);
+	SparseVector *a = PG_GETARG_SPARSEVEC_DIST_P(0);
+	SparseVector *b = PG_GETARG_SPARSEVEC_DIST_P(1);
 
 	CheckDims(a, b);
 
@@ -873,8 +874,8 @@ FUNCTION_PREFIX PG_FUNCTION_INFO_V1(sparsevec_negative_inner_product);
 Datum
 sparsevec_negative_inner_product(PG_FUNCTION_ARGS)
 {
-	SparseVector *a = PG_GETARG_SPARSEVEC_P(0);
-	SparseVector *b = PG_GETARG_SPARSEVEC_P(1);
+	SparseVector *a = PG_GETARG_SPARSEVEC_DIST_P(0);
+	SparseVector *b = PG_GETARG_SPARSEVEC_DIST_P(1);
 
 	CheckDims(a, b);
 
@@ -888,8 +889,8 @@ FUNCTION_PREFIX PG_FUNCTION_INFO_V1(sparsevec_cosine_distance);
 Datum
 sparsevec_cosine_distance(PG_FUNCTION_ARGS)
 {
-	SparseVector *a = PG_GETARG_SPARSEVEC_P(0);
-	SparseVector *b = PG_GETARG_SPARSEVEC_P(1);
+	SparseVector *a = PG_GETARG_SPARSEVEC_DIST_P(0);
+	SparseVector *b = PG_GETARG_SPARSEVEC_DIST_P(1);
 	double		similarity;
 
 	CheckDims(a, b);
@@ -918,8 +919,8 @@ FUNCTION_PREFIX PG_FUNCTION_INFO_V1(sparsevec_l1_distance);
 Datum
 sparsevec_l1_distance(PG_FUNCTION_ARGS)
 {
-	SparseVector *a = PG_GETARG_SPARSEVEC_P(0);
-	SparseVector *b = PG_GETARG_SPARSEVEC_P(1);
+	SparseVector *a = PG_GETARG_SPARSEVEC_DIST_P(0);
+	SparseVector *b = PG_GETARG_SPARSEVEC_DIST_P(1);
 
 	CheckDims(a, b);
 

@@ -18,6 +18,7 @@
 #include "utils/lsyscache.h"
 #include "utils/varbit.h"
 #include "vector.h"
+#include "vecutils.h"
 
 #if PG_VERSION_NUM >= 160000
 #include "varatt.h"
@@ -561,8 +562,8 @@ FUNCTION_PREFIX PG_FUNCTION_INFO_V1(halfvec_l2_distance);
 Datum
 halfvec_l2_distance(PG_FUNCTION_ARGS)
 {
-	HalfVector *a = PG_GETARG_HALFVEC_P(0);
-	HalfVector *b = PG_GETARG_HALFVEC_P(1);
+	HalfVector *a = PG_GETARG_HALFVEC_DIST_P(0);
+	HalfVector *b = PG_GETARG_HALFVEC_DIST_P(1);
 
 	CheckDims(a, b);
 
@@ -576,8 +577,8 @@ FUNCTION_PREFIX PG_FUNCTION_INFO_V1(halfvec_l2_squared_distance);
 Datum
 halfvec_l2_squared_distance(PG_FUNCTION_ARGS)
 {
-	HalfVector *a = PG_GETARG_HALFVEC_P(0);
-	HalfVector *b = PG_GETARG_HALFVEC_P(1);
+	HalfVector *a = PG_GETARG_HALFVEC_DIST_P(0);
+	HalfVector *b = PG_GETARG_HALFVEC_DIST_P(1);
 
 	CheckDims(a, b);
 
@@ -591,8 +592,8 @@ FUNCTION_PREFIX PG_FUNCTION_INFO_V1(halfvec_inner_product);
 Datum
 halfvec_inner_product(PG_FUNCTION_ARGS)
 {
-	HalfVector *a = PG_GETARG_HALFVEC_P(0);
-	HalfVector *b = PG_GETARG_HALFVEC_P(1);
+	HalfVector *a = PG_GETARG_HALFVEC_DIST_P(0);
+	HalfVector *b = PG_GETARG_HALFVEC_DIST_P(1);
 
 	CheckDims(a, b);
 
@@ -606,8 +607,8 @@ FUNCTION_PREFIX PG_FUNCTION_INFO_V1(halfvec_negative_inner_product);
 Datum
 halfvec_negative_inner_product(PG_FUNCTION_ARGS)
 {
-	HalfVector *a = PG_GETARG_HALFVEC_P(0);
-	HalfVector *b = PG_GETARG_HALFVEC_P(1);
+	HalfVector *a = PG_GETARG_HALFVEC_DIST_P(0);
+	HalfVector *b = PG_GETARG_HALFVEC_DIST_P(1);
 
 	CheckDims(a, b);
 
@@ -621,8 +622,8 @@ FUNCTION_PREFIX PG_FUNCTION_INFO_V1(halfvec_cosine_distance);
 Datum
 halfvec_cosine_distance(PG_FUNCTION_ARGS)
 {
-	HalfVector *a = PG_GETARG_HALFVEC_P(0);
-	HalfVector *b = PG_GETARG_HALFVEC_P(1);
+	HalfVector *a = PG_GETARG_HALFVEC_DIST_P(0);
+	HalfVector *b = PG_GETARG_HALFVEC_DIST_P(1);
 	double		similarity;
 
 	CheckDims(a, b);
@@ -653,8 +654,8 @@ FUNCTION_PREFIX PG_FUNCTION_INFO_V1(halfvec_spherical_distance);
 Datum
 halfvec_spherical_distance(PG_FUNCTION_ARGS)
 {
-	HalfVector *a = PG_GETARG_HALFVEC_P(0);
-	HalfVector *b = PG_GETARG_HALFVEC_P(1);
+	HalfVector *a = PG_GETARG_HALFVEC_DIST_P(0);
+	HalfVector *b = PG_GETARG_HALFVEC_DIST_P(1);
 	double		distance;
 
 	CheckDims(a, b);
@@ -677,8 +678,8 @@ FUNCTION_PREFIX PG_FUNCTION_INFO_V1(halfvec_l1_distance);
 Datum
 halfvec_l1_distance(PG_FUNCTION_ARGS)
 {
-	HalfVector *a = PG_GETARG_HALFVEC_P(0);
-	HalfVector *b = PG_GETARG_HALFVEC_P(1);
+	HalfVector *a = PG_GETARG_HALFVEC_DIST_P(0);
+	HalfVector *b = PG_GETARG_HALFVEC_DIST_P(1);
 
 	CheckDims(a, b);
 

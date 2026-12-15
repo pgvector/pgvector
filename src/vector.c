@@ -2,6 +2,7 @@
 
 #include <math.h>
 
+#include "access/detoast.h"
 #include "bitutils.h"
 #include "bitvec.h"
 #include "catalog/pg_type.h"
@@ -36,6 +37,53 @@
 #else
 #define palloc_array_checked(type, count) ((type *) palloc(mul_size(sizeof(type), count)))
 #endif
+
+/* Raw TOAST pointer bytes, enough for both 4-byte and 8-byte value IDs */
+#define TOAST_POINTER_MAX 32
+
+typedef struct DistanceArgCache
+{
+	char		pointer[2][TOAST_POINTER_MAX];
+	struct varlena *value[2];
+}			DistanceArgCache;
+
+/* Detoast a distance argument once per out-of-line datum, such as an InitPlan result */
+struct varlena *
+DetoastDistanceArg(FunctionCallInfo fcinfo, int n)
+{
+	struct varlena *attr = PG_GETARG_RAW_VARLENA_P(n);
+	Size		size;
+	DistanceArgCache *cache;
+
+	Assert(n == 0 || n == 1);
+
+	if (!VARATT_IS_EXTERNAL_ONDISK(attr) || fcinfo->flinfo == NULL || VARSIZE_EXTERNAL(attr) > TOAST_POINTER_MAX)
+		return pg_detoast_datum(attr);
+
+	size = VARSIZE_EXTERNAL(attr);
+
+	cache = (DistanceArgCache *) fcinfo->flinfo->fn_extra;
+	if (cache == NULL)
+	{
+		cache = MemoryContextAllocZero(fcinfo->flinfo->fn_mcxt, sizeof(DistanceArgCache));
+		fcinfo->flinfo->fn_extra = cache;
+	}
+
+	if (cache->value[n] == NULL || memcmp(cache->pointer[n], attr, size) != 0)
+	{
+		MemoryContext oldCtx = MemoryContextSwitchTo(fcinfo->flinfo->fn_mcxt);
+		struct varlena *value = detoast_attr(attr);
+
+		MemoryContextSwitchTo(oldCtx);
+
+		if (cache->value[n] != NULL)
+			pfree(cache->value[n]);
+		cache->value[n] = value;
+		memcpy(cache->pointer[n], attr, size);
+	}
+
+	return cache->value[n];
+}
 
 #define STATE_DIMS(x) (ARR_DIMS(x)[0] - 1)
 #define CreateStateDatums(dim) palloc_array_checked(Datum, (dim) + 1)
@@ -547,8 +595,8 @@ FUNCTION_PREFIX PG_FUNCTION_INFO_V1(l2_distance);
 Datum
 l2_distance(PG_FUNCTION_ARGS)
 {
-	Vector	   *a = PG_GETARG_VECTOR_P(0);
-	Vector	   *b = PG_GETARG_VECTOR_P(1);
+	Vector	   *a = PG_GETARG_VECTOR_DIST_P(0);
+	Vector	   *b = PG_GETARG_VECTOR_DIST_P(1);
 
 	CheckDims(a, b);
 
@@ -563,8 +611,8 @@ FUNCTION_PREFIX PG_FUNCTION_INFO_V1(vector_l2_squared_distance);
 Datum
 vector_l2_squared_distance(PG_FUNCTION_ARGS)
 {
-	Vector	   *a = PG_GETARG_VECTOR_P(0);
-	Vector	   *b = PG_GETARG_VECTOR_P(1);
+	Vector	   *a = PG_GETARG_VECTOR_DIST_P(0);
+	Vector	   *b = PG_GETARG_VECTOR_DIST_P(1);
 
 	CheckDims(a, b);
 
@@ -578,8 +626,8 @@ FUNCTION_PREFIX PG_FUNCTION_INFO_V1(inner_product);
 Datum
 inner_product(PG_FUNCTION_ARGS)
 {
-	Vector	   *a = PG_GETARG_VECTOR_P(0);
-	Vector	   *b = PG_GETARG_VECTOR_P(1);
+	Vector	   *a = PG_GETARG_VECTOR_DIST_P(0);
+	Vector	   *b = PG_GETARG_VECTOR_DIST_P(1);
 
 	CheckDims(a, b);
 
@@ -593,8 +641,8 @@ FUNCTION_PREFIX PG_FUNCTION_INFO_V1(vector_negative_inner_product);
 Datum
 vector_negative_inner_product(PG_FUNCTION_ARGS)
 {
-	Vector	   *a = PG_GETARG_VECTOR_P(0);
-	Vector	   *b = PG_GETARG_VECTOR_P(1);
+	Vector	   *a = PG_GETARG_VECTOR_DIST_P(0);
+	Vector	   *b = PG_GETARG_VECTOR_DIST_P(1);
 
 	CheckDims(a, b);
 
@@ -608,8 +656,8 @@ FUNCTION_PREFIX PG_FUNCTION_INFO_V1(cosine_distance);
 Datum
 cosine_distance(PG_FUNCTION_ARGS)
 {
-	Vector	   *a = PG_GETARG_VECTOR_P(0);
-	Vector	   *b = PG_GETARG_VECTOR_P(1);
+	Vector	   *a = PG_GETARG_VECTOR_DIST_P(0);
+	Vector	   *b = PG_GETARG_VECTOR_DIST_P(1);
 	double		similarity;
 
 	CheckDims(a, b);
@@ -640,8 +688,8 @@ FUNCTION_PREFIX PG_FUNCTION_INFO_V1(vector_spherical_distance);
 Datum
 vector_spherical_distance(PG_FUNCTION_ARGS)
 {
-	Vector	   *a = PG_GETARG_VECTOR_P(0);
-	Vector	   *b = PG_GETARG_VECTOR_P(1);
+	Vector	   *a = PG_GETARG_VECTOR_DIST_P(0);
+	Vector	   *b = PG_GETARG_VECTOR_DIST_P(1);
 	double		distance;
 
 	CheckDims(a, b);
@@ -664,8 +712,8 @@ FUNCTION_PREFIX PG_FUNCTION_INFO_V1(l1_distance);
 Datum
 l1_distance(PG_FUNCTION_ARGS)
 {
-	Vector	   *a = PG_GETARG_VECTOR_P(0);
-	Vector	   *b = PG_GETARG_VECTOR_P(1);
+	Vector	   *a = PG_GETARG_VECTOR_DIST_P(0);
+	Vector	   *b = PG_GETARG_VECTOR_DIST_P(1);
 
 	CheckDims(a, b);
 
