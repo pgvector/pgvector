@@ -13,12 +13,19 @@
 #else
 #include <intrin.h>
 #endif
-#elif defined(USE_DISPATCH) && defined(USE_SVE) && (defined(USE_GETAUXVAL) || defined(USE_ELF_AUX_INFO))
-#include <arm_sve.h>
+#elif defined(USE_DISPATCH) && defined(USE_NEON) && (defined(USE_GETAUXVAL) || defined(USE_ELF_AUX_INFO) || defined(__APPLE__))
+#include <arm_neon.h>
+
+#if defined(__APPLE__)
+#include <sys/sysctl.h>
+
+#define HALFVEC_FHM_DISPATCH
+#else
 #include <sys/auxv.h>
 
-#if defined(AT_HWCAP2) && defined(HWCAP2_SVE2)
-#define HALFVEC_SVE_DISPATCH
+#if defined(AT_HWCAP) && defined(HWCAP_ASIMDFHM)
+#define HALFVEC_FHM_DISPATCH
+#endif
 #endif
 #endif
 
@@ -343,231 +350,253 @@ SupportsCpuFeature(unsigned int feature)
 	/* Now check features */
 	return (exx[2] & feature) == feature;
 }
-#elif defined(HALFVEC_SVE_DISPATCH)
-#define TARGET_SVE2 __attribute__((target("+sve2")))
+#elif defined(HALFVEC_FHM_DISPATCH)
+#define TARGET_FHM __attribute__((target("+fp16fml")))
 
-#define SVE_SUM(a, b, c, d, pt) svaddv_f32(pt, svadd_f32_x(pt, svadd_f32_x(pt, a, b), svadd_f32_x(pt, c, d)))
-
-TARGET_SVE2 static float
-HalfvecL2SquaredDistanceSve2(int dim, half * ax, half * bx)
+TARGET_FHM static float
+HalfvecL2SquaredDistanceFhm(int dim, half * ax, half * bx)
 {
-	int			width = svcnth();
-	int			width2 = width * 2;
+	float		distance;
 	int			i;
-	int			count = (dim / width2) * width2;
-	svfloat32_t dist0 = svdup_n_f32(0.0);
-	svfloat32_t dist1 = svdup_n_f32(0.0);
-	svfloat32_t dist2 = svdup_n_f32(0.0);
-	svfloat32_t dist3 = svdup_n_f32(0.0);
-	svfloat32_t zero = svdup_n_f32(0.0);
-	svfloat16_t one = svdup_n_f16(1.0);
-	svbool_t	pt16 = svptrue_b16();
-	svbool_t	pt32 = svptrue_b32();
+	int			count = (dim / 16) * 16;
+	int			count8 = (dim / 8) * 8;
+	float32x4_t dist0 = vdupq_n_f32(0.0);
+	float32x4_t dist1 = vdupq_n_f32(0.0);
+	float32x4_t dist2 = vdupq_n_f32(0.0);
+	float32x4_t dist3 = vdupq_n_f32(0.0);
+	float32x4_t zero = vdupq_n_f32(0.0);
+	float16x8_t one = vdupq_n_f16(1.0);
 
-	for (i = 0; i < count; i += width2)
+	for (i = 0; i < count; i += 16)
 	{
-		svfloat16_t axi0 = svld1_f16(pt16, (float16_t *) (ax + i));
-		svfloat16_t axi1 = svld1_f16(pt16, (float16_t *) (ax + i + width));
-		svfloat16_t bxi0 = svld1_f16(pt16, (float16_t *) (bx + i));
-		svfloat16_t bxi1 = svld1_f16(pt16, (float16_t *) (bx + i + width));
+		float16x8_t axi0 = vld1q_f16((float16_t *) (ax + i));
+		float16x8_t axi1 = vld1q_f16((float16_t *) (ax + i + 8));
+		float16x8_t bxi0 = vld1q_f16((float16_t *) (bx + i));
+		float16x8_t bxi1 = vld1q_f16((float16_t *) (bx + i + 8));
 
-		svfloat32_t diff0 = svmlslb_f32(svmlalb_f32(zero, axi0, one), bxi0, one);
-		svfloat32_t diff1 = svmlslt_f32(svmlalt_f32(zero, axi0, one), bxi0, one);
-		svfloat32_t diff2 = svmlslb_f32(svmlalb_f32(zero, axi1, one), bxi1, one);
-		svfloat32_t diff3 = svmlslt_f32(svmlalt_f32(zero, axi1, one), bxi1, one);
+		float32x4_t diff0 = vfmlslq_low_f16(vfmlalq_low_f16(zero, axi0, one), bxi0, one);
+		float32x4_t diff1 = vfmlslq_high_f16(vfmlalq_high_f16(zero, axi0, one), bxi0, one);
+		float32x4_t diff2 = vfmlslq_low_f16(vfmlalq_low_f16(zero, axi1, one), bxi1, one);
+		float32x4_t diff3 = vfmlslq_high_f16(vfmlalq_high_f16(zero, axi1, one), bxi1, one);
 
-		dist0 = svmla_f32_x(pt32, dist0, diff0, diff0);
-		dist1 = svmla_f32_x(pt32, dist1, diff1, diff1);
-		dist2 = svmla_f32_x(pt32, dist2, diff2, diff2);
-		dist3 = svmla_f32_x(pt32, dist3, diff3, diff3);
+		dist0 = vmlaq_f32(dist0, diff0, diff0);
+		dist1 = vmlaq_f32(dist1, diff1, diff1);
+		dist2 = vmlaq_f32(dist2, diff2, diff2);
+		dist3 = vmlaq_f32(dist3, diff3, diff3);
 	}
 
-	for (; i < dim; i += width)
+	for (; i < count8; i += 8)
 	{
-		svbool_t	pg = svwhilelt_b16_s32(i, dim);
-		svfloat16_t axi0 = svld1_f16(pg, (float16_t *) (ax + i));
-		svfloat16_t bxi0 = svld1_f16(pg, (float16_t *) (bx + i));
+		float16x8_t axi0 = vld1q_f16((float16_t *) (ax + i));
+		float16x8_t bxi0 = vld1q_f16((float16_t *) (bx + i));
 
-		svfloat32_t diff0 = svmlslb_f32(svmlalb_f32(zero, axi0, one), bxi0, one);
-		svfloat32_t diff1 = svmlslt_f32(svmlalt_f32(zero, axi0, one), bxi0, one);
+		float32x4_t diff0 = vfmlslq_low_f16(vfmlalq_low_f16(zero, axi0, one), bxi0, one);
+		float32x4_t diff1 = vfmlslq_high_f16(vfmlalq_high_f16(zero, axi0, one), bxi0, one);
 
-		dist0 = svmla_f32_x(pt32, dist0, diff0, diff0);
-		dist1 = svmla_f32_x(pt32, dist1, diff1, diff1);
+		dist0 = vmlaq_f32(dist0, diff0, diff0);
+		dist1 = vmlaq_f32(dist1, diff1, diff1);
 	}
 
-	return SVE_SUM(dist0, dist1, dist2, dist3, pt32);
+	distance = vaddvq_f32(vaddq_f32(vaddq_f32(dist0, dist1), vaddq_f32(dist2, dist3)));
+
+	for (; i < dim; i++)
+	{
+		float		diff = HalfToFloat4(ax[i]) - HalfToFloat4(bx[i]);
+
+		distance += diff * diff;
+	}
+
+	return distance;
 }
 
-TARGET_SVE2 static float
-HalfvecInnerProductSve2(int dim, half * ax, half * bx)
+TARGET_FHM static float
+HalfvecInnerProductFhm(int dim, half * ax, half * bx)
 {
-	int			width = svcnth();
-	int			width2 = width * 2;
+	float		distance;
 	int			i;
-	int			count = (dim / width2) * width2;
-	svfloat32_t dist0 = svdup_n_f32(0.0);
-	svfloat32_t dist1 = svdup_n_f32(0.0);
-	svfloat32_t dist2 = svdup_n_f32(0.0);
-	svfloat32_t dist3 = svdup_n_f32(0.0);
-	svbool_t	pt16 = svptrue_b16();
-	svbool_t	pt32 = svptrue_b32();
+	int			count = (dim / 16) * 16;
+	int			count8 = (dim / 8) * 8;
+	float32x4_t dist0 = vdupq_n_f32(0.0);
+	float32x4_t dist1 = vdupq_n_f32(0.0);
+	float32x4_t dist2 = vdupq_n_f32(0.0);
+	float32x4_t dist3 = vdupq_n_f32(0.0);
 
-	for (i = 0; i < count; i += width2)
+	for (i = 0; i < count; i += 16)
 	{
-		svfloat16_t axi0 = svld1_f16(pt16, (float16_t *) (ax + i));
-		svfloat16_t axi1 = svld1_f16(pt16, (float16_t *) (ax + i + width));
-		svfloat16_t bxi0 = svld1_f16(pt16, (float16_t *) (bx + i));
-		svfloat16_t bxi1 = svld1_f16(pt16, (float16_t *) (bx + i + width));
+		float16x8_t axi0 = vld1q_f16((float16_t *) (ax + i));
+		float16x8_t axi1 = vld1q_f16((float16_t *) (ax + i + 8));
+		float16x8_t bxi0 = vld1q_f16((float16_t *) (bx + i));
+		float16x8_t bxi1 = vld1q_f16((float16_t *) (bx + i + 8));
 
-		dist0 = svmlalb_f32(dist0, axi0, bxi0);
-		dist1 = svmlalt_f32(dist1, axi0, bxi0);
-		dist2 = svmlalb_f32(dist2, axi1, bxi1);
-		dist3 = svmlalt_f32(dist3, axi1, bxi1);
+		dist0 = vfmlalq_low_f16(dist0, axi0, bxi0);
+		dist1 = vfmlalq_high_f16(dist1, axi0, bxi0);
+		dist2 = vfmlalq_low_f16(dist2, axi1, bxi1);
+		dist3 = vfmlalq_high_f16(dist3, axi1, bxi1);
 	}
 
-	for (; i < dim; i += width)
+	for (; i < count8; i += 8)
 	{
-		svbool_t	pg = svwhilelt_b16_s32(i, dim);
-		svfloat16_t axi0 = svld1_f16(pg, (float16_t *) (ax + i));
-		svfloat16_t bxi0 = svld1_f16(pg, (float16_t *) (bx + i));
+		float16x8_t axi0 = vld1q_f16((float16_t *) (ax + i));
+		float16x8_t bxi0 = vld1q_f16((float16_t *) (bx + i));
 
-		dist0 = svmlalb_f32(dist0, axi0, bxi0);
-		dist1 = svmlalt_f32(dist1, axi0, bxi0);
+		dist0 = vfmlalq_low_f16(dist0, axi0, bxi0);
+		dist1 = vfmlalq_high_f16(dist1, axi0, bxi0);
 	}
 
-	return SVE_SUM(dist0, dist1, dist2, dist3, pt32);
+	distance = vaddvq_f32(vaddq_f32(vaddq_f32(dist0, dist1), vaddq_f32(dist2, dist3)));
+
+	for (; i < dim; i++)
+		distance += HalfToFloat4(ax[i]) * HalfToFloat4(bx[i]);
+
+	return distance;
 }
 
-TARGET_SVE2 static double
-HalfvecCosineSimilaritySve2(int dim, half * ax, half * bx)
+TARGET_FHM static double
+HalfvecCosineSimilarityFhm(int dim, half * ax, half * bx)
 {
 	float		similarity;
 	float		norma;
 	float		normb;
-	int			width = svcnth();
-	int			width2 = width * 2;
 	int			i;
-	int			count = (dim / width2) * width2;
-	svfloat32_t sim0 = svdup_n_f32(0.0);
-	svfloat32_t sim1 = svdup_n_f32(0.0);
-	svfloat32_t sim2 = svdup_n_f32(0.0);
-	svfloat32_t sim3 = svdup_n_f32(0.0);
-	svfloat32_t na0 = svdup_n_f32(0.0);
-	svfloat32_t na1 = svdup_n_f32(0.0);
-	svfloat32_t na2 = svdup_n_f32(0.0);
-	svfloat32_t na3 = svdup_n_f32(0.0);
-	svfloat32_t nb0 = svdup_n_f32(0.0);
-	svfloat32_t nb1 = svdup_n_f32(0.0);
-	svfloat32_t nb2 = svdup_n_f32(0.0);
-	svfloat32_t nb3 = svdup_n_f32(0.0);
-	svbool_t	pt16 = svptrue_b16();
-	svbool_t	pt32 = svptrue_b32();
+	int			count = (dim / 16) * 16;
+	int			count8 = (dim / 8) * 8;
+	float32x4_t sim0 = vdupq_n_f32(0.0);
+	float32x4_t sim1 = vdupq_n_f32(0.0);
+	float32x4_t sim2 = vdupq_n_f32(0.0);
+	float32x4_t sim3 = vdupq_n_f32(0.0);
+	float32x4_t na0 = vdupq_n_f32(0.0);
+	float32x4_t na1 = vdupq_n_f32(0.0);
+	float32x4_t na2 = vdupq_n_f32(0.0);
+	float32x4_t na3 = vdupq_n_f32(0.0);
+	float32x4_t nb0 = vdupq_n_f32(0.0);
+	float32x4_t nb1 = vdupq_n_f32(0.0);
+	float32x4_t nb2 = vdupq_n_f32(0.0);
+	float32x4_t nb3 = vdupq_n_f32(0.0);
 
-	for (i = 0; i < count; i += width2)
+	for (i = 0; i < count; i += 16)
 	{
-		svfloat16_t axi0 = svld1_f16(pt16, (float16_t *) (ax + i));
-		svfloat16_t axi1 = svld1_f16(pt16, (float16_t *) (ax + i + width));
-		svfloat16_t bxi0 = svld1_f16(pt16, (float16_t *) (bx + i));
-		svfloat16_t bxi1 = svld1_f16(pt16, (float16_t *) (bx + i + width));
+		float16x8_t axi0 = vld1q_f16((float16_t *) (ax + i));
+		float16x8_t axi1 = vld1q_f16((float16_t *) (ax + i + 8));
+		float16x8_t bxi0 = vld1q_f16((float16_t *) (bx + i));
+		float16x8_t bxi1 = vld1q_f16((float16_t *) (bx + i + 8));
 
-		sim0 = svmlalb_f32(sim0, axi0, bxi0);
-		sim1 = svmlalt_f32(sim1, axi0, bxi0);
-		sim2 = svmlalb_f32(sim2, axi1, bxi1);
-		sim3 = svmlalt_f32(sim3, axi1, bxi1);
-		na0 = svmlalb_f32(na0, axi0, axi0);
-		na1 = svmlalt_f32(na1, axi0, axi0);
-		na2 = svmlalb_f32(na2, axi1, axi1);
-		na3 = svmlalt_f32(na3, axi1, axi1);
-		nb0 = svmlalb_f32(nb0, bxi0, bxi0);
-		nb1 = svmlalt_f32(nb1, bxi0, bxi0);
-		nb2 = svmlalb_f32(nb2, bxi1, bxi1);
-		nb3 = svmlalt_f32(nb3, bxi1, bxi1);
+		sim0 = vfmlalq_low_f16(sim0, axi0, bxi0);
+		sim1 = vfmlalq_high_f16(sim1, axi0, bxi0);
+		sim2 = vfmlalq_low_f16(sim2, axi1, bxi1);
+		sim3 = vfmlalq_high_f16(sim3, axi1, bxi1);
+		na0 = vfmlalq_low_f16(na0, axi0, axi0);
+		na1 = vfmlalq_high_f16(na1, axi0, axi0);
+		na2 = vfmlalq_low_f16(na2, axi1, axi1);
+		na3 = vfmlalq_high_f16(na3, axi1, axi1);
+		nb0 = vfmlalq_low_f16(nb0, bxi0, bxi0);
+		nb1 = vfmlalq_high_f16(nb1, bxi0, bxi0);
+		nb2 = vfmlalq_low_f16(nb2, bxi1, bxi1);
+		nb3 = vfmlalq_high_f16(nb3, bxi1, bxi1);
 	}
 
-	for (; i < dim; i += width)
+	for (; i < count8; i += 8)
 	{
-		svbool_t	pg = svwhilelt_b16_s32(i, dim);
-		svfloat16_t axi0 = svld1_f16(pg, (float16_t *) (ax + i));
-		svfloat16_t bxi0 = svld1_f16(pg, (float16_t *) (bx + i));
+		float16x8_t axi0 = vld1q_f16((float16_t *) (ax + i));
+		float16x8_t bxi0 = vld1q_f16((float16_t *) (bx + i));
 
-		sim0 = svmlalb_f32(sim0, axi0, bxi0);
-		sim1 = svmlalt_f32(sim1, axi0, bxi0);
-		na0 = svmlalb_f32(na0, axi0, axi0);
-		na1 = svmlalt_f32(na1, axi0, axi0);
-		nb0 = svmlalb_f32(nb0, bxi0, bxi0);
-		nb1 = svmlalt_f32(nb1, bxi0, bxi0);
+		sim0 = vfmlalq_low_f16(sim0, axi0, bxi0);
+		sim1 = vfmlalq_high_f16(sim1, axi0, bxi0);
+		na0 = vfmlalq_low_f16(na0, axi0, axi0);
+		na1 = vfmlalq_high_f16(na1, axi0, axi0);
+		nb0 = vfmlalq_low_f16(nb0, bxi0, bxi0);
+		nb1 = vfmlalq_high_f16(nb1, bxi0, bxi0);
 	}
 
-	similarity = SVE_SUM(sim0, sim1, sim2, sim3, pt32);
-	norma = SVE_SUM(na0, na1, na2, na3, pt32);
-	normb = SVE_SUM(nb0, nb1, nb2, nb3, pt32);
+	similarity = vaddvq_f32(vaddq_f32(vaddq_f32(sim0, sim1), vaddq_f32(sim2, sim3)));
+	norma = vaddvq_f32(vaddq_f32(vaddq_f32(na0, na1), vaddq_f32(na2, na3)));
+	normb = vaddvq_f32(vaddq_f32(vaddq_f32(nb0, nb1), vaddq_f32(nb2, nb3)));
+
+	for (; i < dim; i++)
+	{
+		float		axi = HalfToFloat4(ax[i]);
+		float		bxi = HalfToFloat4(bx[i]);
+
+		similarity += axi * bxi;
+		norma += axi * axi;
+		normb += bxi * bxi;
+	}
 
 	/* Use sqrt(a * b) over sqrt(a) * sqrt(b) */
 	return (double) similarity / sqrt((double) norma * (double) normb);
 }
 
-TARGET_SVE2 static float
-HalfvecL1DistanceSve2(int dim, half * ax, half * bx)
+TARGET_FHM static float
+HalfvecL1DistanceFhm(int dim, half * ax, half * bx)
 {
-	int			width = svcnth();
-	int			width2 = width * 2;
+	float		distance;
 	int			i;
-	int			count = (dim / width2) * width2;
-	svfloat32_t dist0 = svdup_n_f32(0.0);
-	svfloat32_t dist1 = svdup_n_f32(0.0);
-	svfloat32_t dist2 = svdup_n_f32(0.0);
-	svfloat32_t dist3 = svdup_n_f32(0.0);
-	svfloat32_t zero = svdup_n_f32(0.0);
-	svfloat16_t one = svdup_n_f16(1.0);
-	svbool_t	pt16 = svptrue_b16();
-	svbool_t	pt32 = svptrue_b32();
+	int			count = (dim / 16) * 16;
+	int			count8 = (dim / 8) * 8;
+	float32x4_t dist0 = vdupq_n_f32(0.0);
+	float32x4_t dist1 = vdupq_n_f32(0.0);
+	float32x4_t dist2 = vdupq_n_f32(0.0);
+	float32x4_t dist3 = vdupq_n_f32(0.0);
+	float32x4_t zero = vdupq_n_f32(0.0);
+	float16x8_t one = vdupq_n_f16(1.0);
 
-	for (i = 0; i < count; i += width2)
+	for (i = 0; i < count; i += 16)
 	{
-		svfloat16_t axi0 = svld1_f16(pt16, (float16_t *) (ax + i));
-		svfloat16_t axi1 = svld1_f16(pt16, (float16_t *) (ax + i + width));
-		svfloat16_t bxi0 = svld1_f16(pt16, (float16_t *) (bx + i));
-		svfloat16_t bxi1 = svld1_f16(pt16, (float16_t *) (bx + i + width));
+		float16x8_t axi0 = vld1q_f16((float16_t *) (ax + i));
+		float16x8_t axi1 = vld1q_f16((float16_t *) (ax + i + 8));
+		float16x8_t bxi0 = vld1q_f16((float16_t *) (bx + i));
+		float16x8_t bxi1 = vld1q_f16((float16_t *) (bx + i + 8));
 
-		svfloat32_t diff0 = svmlslb_f32(svmlalb_f32(zero, axi0, one), bxi0, one);
-		svfloat32_t diff1 = svmlslt_f32(svmlalt_f32(zero, axi0, one), bxi0, one);
-		svfloat32_t diff2 = svmlslb_f32(svmlalb_f32(zero, axi1, one), bxi1, one);
-		svfloat32_t diff3 = svmlslt_f32(svmlalt_f32(zero, axi1, one), bxi1, one);
+		float32x4_t diff0 = vfmlslq_low_f16(vfmlalq_low_f16(zero, axi0, one), bxi0, one);
+		float32x4_t diff1 = vfmlslq_high_f16(vfmlalq_high_f16(zero, axi0, one), bxi0, one);
+		float32x4_t diff2 = vfmlslq_low_f16(vfmlalq_low_f16(zero, axi1, one), bxi1, one);
+		float32x4_t diff3 = vfmlslq_high_f16(vfmlalq_high_f16(zero, axi1, one), bxi1, one);
 
-		dist0 = svadd_f32_x(pt32, dist0, svabs_f32_x(pt32, diff0));
-		dist1 = svadd_f32_x(pt32, dist1, svabs_f32_x(pt32, diff1));
-		dist2 = svadd_f32_x(pt32, dist2, svabs_f32_x(pt32, diff2));
-		dist3 = svadd_f32_x(pt32, dist3, svabs_f32_x(pt32, diff3));
+		dist0 = vaddq_f32(dist0, vabsq_f32(diff0));
+		dist1 = vaddq_f32(dist1, vabsq_f32(diff1));
+		dist2 = vaddq_f32(dist2, vabsq_f32(diff2));
+		dist3 = vaddq_f32(dist3, vabsq_f32(diff3));
 	}
 
-	for (; i < dim; i += width)
+	for (; i < count8; i += 8)
 	{
-		svbool_t	pg = svwhilelt_b16_s32(i, dim);
-		svfloat16_t axi0 = svld1_f16(pg, (float16_t *) (ax + i));
-		svfloat16_t bxi0 = svld1_f16(pg, (float16_t *) (bx + i));
+		float16x8_t axi0 = vld1q_f16((float16_t *) (ax + i));
+		float16x8_t bxi0 = vld1q_f16((float16_t *) (bx + i));
 
-		svfloat32_t diff0 = svmlslb_f32(svmlalb_f32(zero, axi0, one), bxi0, one);
-		svfloat32_t diff1 = svmlslt_f32(svmlalt_f32(zero, axi0, one), bxi0, one);
+		float32x4_t diff0 = vfmlslq_low_f16(vfmlalq_low_f16(zero, axi0, one), bxi0, one);
+		float32x4_t diff1 = vfmlslq_high_f16(vfmlalq_high_f16(zero, axi0, one), bxi0, one);
 
-		dist0 = svadd_f32_x(pt32, dist0, svabs_f32_x(pt32, diff0));
-		dist1 = svadd_f32_x(pt32, dist1, svabs_f32_x(pt32, diff1));
+		dist0 = vaddq_f32(dist0, vabsq_f32(diff0));
+		dist1 = vaddq_f32(dist1, vabsq_f32(diff1));
 	}
 
-	return SVE_SUM(dist0, dist1, dist2, dist3, pt32);
+	distance = vaddvq_f32(vaddq_f32(vaddq_f32(dist0, dist1), vaddq_f32(dist2, dist3)));
+
+	for (; i < dim; i++)
+		distance += fabsf(HalfToFloat4(ax[i]) - HalfToFloat4(bx[i]));
+
+	return distance;
 }
 
 static bool
-SupportsSve2(void)
+SupportsFhm(void)
 {
-#if defined(USE_GETAUXVAL)
-	return (getauxval(AT_HWCAP2) & HWCAP2_SVE2) != 0;
-#else
-	unsigned long hwcap2;
+#if defined(__APPLE__)
+	int			fhm;
+	size_t		size = sizeof(fhm);
 
-	if (elf_aux_info(AT_HWCAP2, &hwcap2, sizeof(hwcap2)) != 0)
+	if (sysctlbyname("hw.optional.arm.FEAT_FHM", &fhm, &size, NULL, 0) != 0)
 		return false;
 
-	return (hwcap2 & HWCAP2_SVE2) != 0;
+	return fhm == 1;
+#elif defined(USE_GETAUXVAL)
+	return (getauxval(AT_HWCAP) & HWCAP_ASIMDFHM) != 0;
+#else
+	unsigned long hwcap;
+
+	if (elf_aux_info(AT_HWCAP, &hwcap, sizeof(hwcap)) != 0)
+		return false;
+
+	return (hwcap & HWCAP_ASIMDFHM) != 0;
 #endif
 }
 #endif
@@ -593,13 +622,13 @@ HalfvecInit(void)
 		/* Does not require FMA, but keep logic simple */
 		HalfvecL1Distance = HalfvecL1DistanceF16c;
 	}
-#elif defined(HALFVEC_SVE_DISPATCH)
-	if (SupportsSve2())
+#elif defined(HALFVEC_FHM_DISPATCH)
+	if (SupportsFhm())
 	{
-		HalfvecL2SquaredDistance = HalfvecL2SquaredDistanceSve2;
-		HalfvecInnerProduct = HalfvecInnerProductSve2;
-		HalfvecCosineSimilarity = HalfvecCosineSimilaritySve2;
-		HalfvecL1Distance = HalfvecL1DistanceSve2;
+		HalfvecL2SquaredDistance = HalfvecL2SquaredDistanceFhm;
+		HalfvecInnerProduct = HalfvecInnerProductFhm;
+		HalfvecCosineSimilarity = HalfvecCosineSimilarityFhm;
+		HalfvecL1Distance = HalfvecL1DistanceFhm;
 	}
 #endif
 }

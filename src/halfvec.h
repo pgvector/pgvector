@@ -63,6 +63,12 @@
 #endif
 
 #if defined(__aarch64__) && defined(__has_include)
+#if __has_include(<arm_neon.h>)
+#define USE_NEON
+#endif
+#endif
+
+#if defined(__aarch64__) && defined(__has_include)
 #if __has_include(<arm_sve.h>)
 #define USE_SVE
 #endif
