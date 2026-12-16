@@ -364,8 +364,6 @@ HalfvecL2SquaredDistanceFhm(int dim, half * ax, half * bx)
 	float32x4_t dist1 = vdupq_n_f32(0.0);
 	float32x4_t dist2 = vdupq_n_f32(0.0);
 	float32x4_t dist3 = vdupq_n_f32(0.0);
-	float32x4_t zero = vdupq_n_f32(0.0);
-	float16x8_t one = vdupq_n_f16(1.0);
 
 	for (i = 0; i < count; i += 16)
 	{
@@ -374,10 +372,10 @@ HalfvecL2SquaredDistanceFhm(int dim, half * ax, half * bx)
 		float16x8_t bxi0 = vld1q_f16((float16_t *) (bx + i));
 		float16x8_t bxi1 = vld1q_f16((float16_t *) (bx + i + 8));
 
-		float32x4_t diff0 = vfmlslq_low_f16(vfmlalq_low_f16(zero, axi0, one), bxi0, one);
-		float32x4_t diff1 = vfmlslq_high_f16(vfmlalq_high_f16(zero, axi0, one), bxi0, one);
-		float32x4_t diff2 = vfmlslq_low_f16(vfmlalq_low_f16(zero, axi1, one), bxi1, one);
-		float32x4_t diff3 = vfmlslq_high_f16(vfmlalq_high_f16(zero, axi1, one), bxi1, one);
+		float32x4_t diff0 = vsubq_f32(vcvt_f32_f16(vget_low_f16(axi0)), vcvt_f32_f16(vget_low_f16(bxi0)));
+		float32x4_t diff1 = vsubq_f32(vcvt_high_f32_f16(axi0), vcvt_high_f32_f16(bxi0));
+		float32x4_t diff2 = vsubq_f32(vcvt_f32_f16(vget_low_f16(axi1)), vcvt_f32_f16(vget_low_f16(bxi1)));
+		float32x4_t diff3 = vsubq_f32(vcvt_high_f32_f16(axi1), vcvt_high_f32_f16(bxi1));
 
 		dist0 = vmlaq_f32(dist0, diff0, diff0);
 		dist1 = vmlaq_f32(dist1, diff1, diff1);
@@ -390,8 +388,8 @@ HalfvecL2SquaredDistanceFhm(int dim, half * ax, half * bx)
 		float16x8_t axi0 = vld1q_f16((float16_t *) (ax + i));
 		float16x8_t bxi0 = vld1q_f16((float16_t *) (bx + i));
 
-		float32x4_t diff0 = vfmlslq_low_f16(vfmlalq_low_f16(zero, axi0, one), bxi0, one);
-		float32x4_t diff1 = vfmlslq_high_f16(vfmlalq_high_f16(zero, axi0, one), bxi0, one);
+		float32x4_t diff0 = vsubq_f32(vcvt_f32_f16(vget_low_f16(axi0)), vcvt_f32_f16(vget_low_f16(bxi0)));
+		float32x4_t diff1 = vsubq_f32(vcvt_high_f32_f16(axi0), vcvt_high_f32_f16(bxi0));
 
 		dist0 = vmlaq_f32(dist0, diff0, diff0);
 		dist1 = vmlaq_f32(dist1, diff1, diff1);
