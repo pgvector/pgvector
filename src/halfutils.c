@@ -22,6 +22,21 @@
 #endif
 #endif
 
+/* Advanced SIMD (and the half-precision conversions) is part of the base AArch64 ISA */
+#if defined(__aarch64__) && defined(__GNUC__) && defined(__ARM_NEON) && defined(__ARM_FP16_FORMAT_IEEE)
+#include <arm_neon.h>
+#define HALFVEC_NEON
+
+/* FMLAL (FEAT_FHM) multiplies half-precision values into single-precision accumulators */
+#if defined(USE_DISPATCH) && (defined(USE_GETAUXVAL) || defined(USE_ELF_AUX_INFO))
+#include <sys/auxv.h>
+
+#if defined(AT_HWCAP) && defined(HWCAP_ASIMDFHM)
+#define HALFVEC_FHM_DISPATCH
+#endif
+#endif
+#endif
+
 float		(*HalfvecL2SquaredDistance) (int dim, half * ax, half * bx);
 float		(*HalfvecInnerProduct) (int dim, half * ax, half * bx);
 double		(*HalfvecCosineSimilarity) (int dim, half * ax, half * bx);
@@ -88,6 +103,347 @@ HalfvecL1DistanceDefault(int dim, half * ax, half * bx)
 
 	return distance;
 }
+
+#ifdef HALFVEC_NEON
+#define NEON_LOAD(x, i) vld1q_f16((const float16_t *) ((x) + (i)))
+#define NEON_LOW(v) vcvt_f32_f16(vget_low_f16(v))
+#define NEON_HIGH(v) vcvt_high_f32_f16(v)
+#define NEON_SUM4(a, b, c, d) vaddq_f32(vaddq_f32(a, b), vaddq_f32(c, d))
+
+static float
+HalfvecL2SquaredDistanceNeon(int dim, half * ax, half * bx)
+{
+	float		distance;
+	int			i;
+	int			count = (dim / 16) * 16;
+	int			count8 = (dim / 8) * 8;
+	float32x4_t dist0 = vdupq_n_f32(0.0);
+	float32x4_t dist1 = vdupq_n_f32(0.0);
+	float32x4_t dist2 = vdupq_n_f32(0.0);
+	float32x4_t dist3 = vdupq_n_f32(0.0);
+
+	for (i = 0; i < count; i += 16)
+	{
+		float16x8_t axi0 = NEON_LOAD(ax, i);
+		float16x8_t axi1 = NEON_LOAD(ax, i + 8);
+		float16x8_t bxi0 = NEON_LOAD(bx, i);
+		float16x8_t bxi1 = NEON_LOAD(bx, i + 8);
+
+		float32x4_t diff0 = vsubq_f32(NEON_LOW(axi0), NEON_LOW(bxi0));
+		float32x4_t diff1 = vsubq_f32(NEON_HIGH(axi0), NEON_HIGH(bxi0));
+		float32x4_t diff2 = vsubq_f32(NEON_LOW(axi1), NEON_LOW(bxi1));
+		float32x4_t diff3 = vsubq_f32(NEON_HIGH(axi1), NEON_HIGH(bxi1));
+
+		dist0 = vfmaq_f32(dist0, diff0, diff0);
+		dist1 = vfmaq_f32(dist1, diff1, diff1);
+		dist2 = vfmaq_f32(dist2, diff2, diff2);
+		dist3 = vfmaq_f32(dist3, diff3, diff3);
+	}
+
+	for (; i < count8; i += 8)
+	{
+		float16x8_t axi0 = NEON_LOAD(ax, i);
+		float16x8_t bxi0 = NEON_LOAD(bx, i);
+
+		float32x4_t diff0 = vsubq_f32(NEON_LOW(axi0), NEON_LOW(bxi0));
+		float32x4_t diff1 = vsubq_f32(NEON_HIGH(axi0), NEON_HIGH(bxi0));
+
+		dist0 = vfmaq_f32(dist0, diff0, diff0);
+		dist1 = vfmaq_f32(dist1, diff1, diff1);
+	}
+
+	distance = vaddvq_f32(NEON_SUM4(dist0, dist1, dist2, dist3));
+
+	for (; i < dim; i++)
+	{
+		float		diff = HalfToFloat4(ax[i]) - HalfToFloat4(bx[i]);
+
+		distance += diff * diff;
+	}
+
+	return distance;
+}
+
+static float
+HalfvecInnerProductNeon(int dim, half * ax, half * bx)
+{
+	float		distance;
+	int			i;
+	int			count = (dim / 16) * 16;
+	int			count8 = (dim / 8) * 8;
+	float32x4_t dist0 = vdupq_n_f32(0.0);
+	float32x4_t dist1 = vdupq_n_f32(0.0);
+	float32x4_t dist2 = vdupq_n_f32(0.0);
+	float32x4_t dist3 = vdupq_n_f32(0.0);
+
+	for (i = 0; i < count; i += 16)
+	{
+		float16x8_t axi0 = NEON_LOAD(ax, i);
+		float16x8_t axi1 = NEON_LOAD(ax, i + 8);
+		float16x8_t bxi0 = NEON_LOAD(bx, i);
+		float16x8_t bxi1 = NEON_LOAD(bx, i + 8);
+
+		dist0 = vfmaq_f32(dist0, NEON_LOW(axi0), NEON_LOW(bxi0));
+		dist1 = vfmaq_f32(dist1, NEON_HIGH(axi0), NEON_HIGH(bxi0));
+		dist2 = vfmaq_f32(dist2, NEON_LOW(axi1), NEON_LOW(bxi1));
+		dist3 = vfmaq_f32(dist3, NEON_HIGH(axi1), NEON_HIGH(bxi1));
+	}
+
+	for (; i < count8; i += 8)
+	{
+		float16x8_t axi0 = NEON_LOAD(ax, i);
+		float16x8_t bxi0 = NEON_LOAD(bx, i);
+
+		dist0 = vfmaq_f32(dist0, NEON_LOW(axi0), NEON_LOW(bxi0));
+		dist1 = vfmaq_f32(dist1, NEON_HIGH(axi0), NEON_HIGH(bxi0));
+	}
+
+	distance = vaddvq_f32(NEON_SUM4(dist0, dist1, dist2, dist3));
+
+	for (; i < dim; i++)
+		distance += HalfToFloat4(ax[i]) * HalfToFloat4(bx[i]);
+
+	return distance;
+}
+
+static double
+HalfvecCosineSimilarityNeon(int dim, half * ax, half * bx)
+{
+	float		similarity;
+	float		norma;
+	float		normb;
+	int			i;
+	int			count = (dim / 8) * 8;
+	float32x4_t sim0 = vdupq_n_f32(0.0);
+	float32x4_t sim1 = vdupq_n_f32(0.0);
+	float32x4_t na0 = vdupq_n_f32(0.0);
+	float32x4_t na1 = vdupq_n_f32(0.0);
+	float32x4_t nb0 = vdupq_n_f32(0.0);
+	float32x4_t nb1 = vdupq_n_f32(0.0);
+
+	for (i = 0; i < count; i += 8)
+	{
+		float16x8_t axi = NEON_LOAD(ax, i);
+		float16x8_t bxi = NEON_LOAD(bx, i);
+		float32x4_t axi0 = NEON_LOW(axi);
+		float32x4_t axi1 = NEON_HIGH(axi);
+		float32x4_t bxi0 = NEON_LOW(bxi);
+		float32x4_t bxi1 = NEON_HIGH(bxi);
+
+		sim0 = vfmaq_f32(sim0, axi0, bxi0);
+		sim1 = vfmaq_f32(sim1, axi1, bxi1);
+		na0 = vfmaq_f32(na0, axi0, axi0);
+		na1 = vfmaq_f32(na1, axi1, axi1);
+		nb0 = vfmaq_f32(nb0, bxi0, bxi0);
+		nb1 = vfmaq_f32(nb1, bxi1, bxi1);
+	}
+
+	similarity = vaddvq_f32(vaddq_f32(sim0, sim1));
+	norma = vaddvq_f32(vaddq_f32(na0, na1));
+	normb = vaddvq_f32(vaddq_f32(nb0, nb1));
+
+	for (; i < dim; i++)
+	{
+		float		axi = HalfToFloat4(ax[i]);
+		float		bxi = HalfToFloat4(bx[i]);
+
+		similarity += axi * bxi;
+		norma += axi * axi;
+		normb += bxi * bxi;
+	}
+
+	/* Use sqrt(a * b) over sqrt(a) * sqrt(b) */
+	return (double) similarity / sqrt((double) norma * (double) normb);
+}
+
+static float
+HalfvecL1DistanceNeon(int dim, half * ax, half * bx)
+{
+	float		distance;
+	int			i;
+	int			count = (dim / 16) * 16;
+	int			count8 = (dim / 8) * 8;
+	float32x4_t dist0 = vdupq_n_f32(0.0);
+	float32x4_t dist1 = vdupq_n_f32(0.0);
+	float32x4_t dist2 = vdupq_n_f32(0.0);
+	float32x4_t dist3 = vdupq_n_f32(0.0);
+
+	for (i = 0; i < count; i += 16)
+	{
+		float16x8_t axi0 = NEON_LOAD(ax, i);
+		float16x8_t axi1 = NEON_LOAD(ax, i + 8);
+		float16x8_t bxi0 = NEON_LOAD(bx, i);
+		float16x8_t bxi1 = NEON_LOAD(bx, i + 8);
+
+		dist0 = vaddq_f32(dist0, vabdq_f32(NEON_LOW(axi0), NEON_LOW(bxi0)));
+		dist1 = vaddq_f32(dist1, vabdq_f32(NEON_HIGH(axi0), NEON_HIGH(bxi0)));
+		dist2 = vaddq_f32(dist2, vabdq_f32(NEON_LOW(axi1), NEON_LOW(bxi1)));
+		dist3 = vaddq_f32(dist3, vabdq_f32(NEON_HIGH(axi1), NEON_HIGH(bxi1)));
+	}
+
+	for (; i < count8; i += 8)
+	{
+		float16x8_t axi0 = NEON_LOAD(ax, i);
+		float16x8_t bxi0 = NEON_LOAD(bx, i);
+
+		dist0 = vaddq_f32(dist0, vabdq_f32(NEON_LOW(axi0), NEON_LOW(bxi0)));
+		dist1 = vaddq_f32(dist1, vabdq_f32(NEON_HIGH(axi0), NEON_HIGH(bxi0)));
+	}
+
+	distance = vaddvq_f32(NEON_SUM4(dist0, dist1, dist2, dist3));
+
+	for (; i < dim; i++)
+		distance += fabsf(HalfToFloat4(ax[i]) - HalfToFloat4(bx[i]));
+
+	return distance;
+}
+#ifdef HALFVEC_FHM_DISPATCH
+#define TARGET_FHM __attribute__((target("+fp16fml")))
+
+TARGET_FHM static float
+HalfvecInnerProductFhm(int dim, half * ax, half * bx)
+{
+	float		distance;
+	int			i;
+	int			count = (dim / 32) * 32;
+	int			count8 = (dim / 8) * 8;
+	float32x4_t dist0 = vdupq_n_f32(0.0);
+	float32x4_t dist1 = vdupq_n_f32(0.0);
+	float32x4_t dist2 = vdupq_n_f32(0.0);
+	float32x4_t dist3 = vdupq_n_f32(0.0);
+	float32x4_t dist4 = vdupq_n_f32(0.0);
+	float32x4_t dist5 = vdupq_n_f32(0.0);
+	float32x4_t dist6 = vdupq_n_f32(0.0);
+	float32x4_t dist7 = vdupq_n_f32(0.0);
+
+	for (i = 0; i < count; i += 32)
+	{
+		float16x8_t axi0 = NEON_LOAD(ax, i);
+		float16x8_t axi1 = NEON_LOAD(ax, i + 8);
+		float16x8_t axi2 = NEON_LOAD(ax, i + 16);
+		float16x8_t axi3 = NEON_LOAD(ax, i + 24);
+		float16x8_t bxi0 = NEON_LOAD(bx, i);
+		float16x8_t bxi1 = NEON_LOAD(bx, i + 8);
+		float16x8_t bxi2 = NEON_LOAD(bx, i + 16);
+		float16x8_t bxi3 = NEON_LOAD(bx, i + 24);
+
+		dist0 = vfmlalq_low_f16(dist0, axi0, bxi0);
+		dist1 = vfmlalq_high_f16(dist1, axi0, bxi0);
+		dist2 = vfmlalq_low_f16(dist2, axi1, bxi1);
+		dist3 = vfmlalq_high_f16(dist3, axi1, bxi1);
+		dist4 = vfmlalq_low_f16(dist4, axi2, bxi2);
+		dist5 = vfmlalq_high_f16(dist5, axi2, bxi2);
+		dist6 = vfmlalq_low_f16(dist6, axi3, bxi3);
+		dist7 = vfmlalq_high_f16(dist7, axi3, bxi3);
+	}
+
+	for (; i < count8; i += 8)
+	{
+		float16x8_t axi0 = NEON_LOAD(ax, i);
+		float16x8_t bxi0 = NEON_LOAD(bx, i);
+
+		dist0 = vfmlalq_low_f16(dist0, axi0, bxi0);
+		dist1 = vfmlalq_high_f16(dist1, axi0, bxi0);
+	}
+
+	distance = vaddvq_f32(vaddq_f32(NEON_SUM4(dist0, dist1, dist2, dist3), NEON_SUM4(dist4, dist5, dist6, dist7)));
+
+	for (; i < dim; i++)
+		distance += HalfToFloat4(ax[i]) * HalfToFloat4(bx[i]);
+
+	return distance;
+}
+
+TARGET_FHM static double
+HalfvecCosineSimilarityFhm(int dim, half * ax, half * bx)
+{
+	float		similarity;
+	float		norma;
+	float		normb;
+	int			i;
+	int			count = (dim / 16) * 16;
+	int			count8 = (dim / 8) * 8;
+	float32x4_t sim0 = vdupq_n_f32(0.0);
+	float32x4_t sim1 = vdupq_n_f32(0.0);
+	float32x4_t sim2 = vdupq_n_f32(0.0);
+	float32x4_t sim3 = vdupq_n_f32(0.0);
+	float32x4_t na0 = vdupq_n_f32(0.0);
+	float32x4_t na1 = vdupq_n_f32(0.0);
+	float32x4_t na2 = vdupq_n_f32(0.0);
+	float32x4_t na3 = vdupq_n_f32(0.0);
+	float32x4_t nb0 = vdupq_n_f32(0.0);
+	float32x4_t nb1 = vdupq_n_f32(0.0);
+	float32x4_t nb2 = vdupq_n_f32(0.0);
+	float32x4_t nb3 = vdupq_n_f32(0.0);
+
+	for (i = 0; i < count; i += 16)
+	{
+		float16x8_t axi0 = NEON_LOAD(ax, i);
+		float16x8_t axi1 = NEON_LOAD(ax, i + 8);
+		float16x8_t bxi0 = NEON_LOAD(bx, i);
+		float16x8_t bxi1 = NEON_LOAD(bx, i + 8);
+
+		sim0 = vfmlalq_low_f16(sim0, axi0, bxi0);
+		sim1 = vfmlalq_high_f16(sim1, axi0, bxi0);
+		sim2 = vfmlalq_low_f16(sim2, axi1, bxi1);
+		sim3 = vfmlalq_high_f16(sim3, axi1, bxi1);
+		na0 = vfmlalq_low_f16(na0, axi0, axi0);
+		na1 = vfmlalq_high_f16(na1, axi0, axi0);
+		na2 = vfmlalq_low_f16(na2, axi1, axi1);
+		na3 = vfmlalq_high_f16(na3, axi1, axi1);
+		nb0 = vfmlalq_low_f16(nb0, bxi0, bxi0);
+		nb1 = vfmlalq_high_f16(nb1, bxi0, bxi0);
+		nb2 = vfmlalq_low_f16(nb2, bxi1, bxi1);
+		nb3 = vfmlalq_high_f16(nb3, bxi1, bxi1);
+	}
+
+	for (; i < count8; i += 8)
+	{
+		float16x8_t axi0 = NEON_LOAD(ax, i);
+		float16x8_t bxi0 = NEON_LOAD(bx, i);
+
+		sim0 = vfmlalq_low_f16(sim0, axi0, bxi0);
+		sim1 = vfmlalq_high_f16(sim1, axi0, bxi0);
+		na0 = vfmlalq_low_f16(na0, axi0, axi0);
+		na1 = vfmlalq_high_f16(na1, axi0, axi0);
+		nb0 = vfmlalq_low_f16(nb0, bxi0, bxi0);
+		nb1 = vfmlalq_high_f16(nb1, bxi0, bxi0);
+	}
+
+	similarity = vaddvq_f32(NEON_SUM4(sim0, sim1, sim2, sim3));
+	norma = vaddvq_f32(NEON_SUM4(na0, na1, na2, na3));
+	normb = vaddvq_f32(NEON_SUM4(nb0, nb1, nb2, nb3));
+
+	for (; i < dim; i++)
+	{
+		float		axi = HalfToFloat4(ax[i]);
+		float		bxi = HalfToFloat4(bx[i]);
+
+		similarity += axi * bxi;
+		norma += axi * axi;
+		normb += bxi * bxi;
+	}
+
+	/* Use sqrt(a * b) over sqrt(a) * sqrt(b) */
+	return (double) similarity / sqrt((double) norma * (double) normb);
+}
+
+static bool
+SupportsFhm(void)
+{
+#if defined(USE_GETAUXVAL)
+	return (getauxval(AT_HWCAP) & HWCAP_ASIMDFHM) != 0;
+#else
+	unsigned long hwcap;
+
+	if (elf_aux_info(AT_HWCAP, &hwcap, sizeof(hwcap)) != 0)
+		return false;
+
+	return (hwcap & HWCAP_ASIMDFHM) != 0;
+#endif
+}
+#endif
+#endif
 
 #ifdef HALFVEC_DISPATCH
 #ifdef _MSC_VER
@@ -583,6 +939,21 @@ HalfvecInit(void)
 	HalfvecInnerProduct = HalfvecInnerProductDefault;
 	HalfvecCosineSimilarity = HalfvecCosineSimilarityDefault;
 	HalfvecL1Distance = HalfvecL1DistanceDefault;
+
+#ifdef HALFVEC_NEON
+	HalfvecL2SquaredDistance = HalfvecL2SquaredDistanceNeon;
+	HalfvecInnerProduct = HalfvecInnerProductNeon;
+	HalfvecCosineSimilarity = HalfvecCosineSimilarityNeon;
+	HalfvecL1Distance = HalfvecL1DistanceNeon;
+
+#ifdef HALFVEC_FHM_DISPATCH
+	if (SupportsFhm())
+	{
+		HalfvecInnerProduct = HalfvecInnerProductFhm;
+		HalfvecCosineSimilarity = HalfvecCosineSimilarityFhm;
+	}
+#endif
+#endif
 
 #ifdef HALFVEC_DISPATCH
 	if (SupportsCpuFeature(CPU_FEATURE_AVX | CPU_FEATURE_F16C | CPU_FEATURE_FMA))
