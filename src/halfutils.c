@@ -22,19 +22,12 @@
 #endif
 #endif
 
-#if defined(__aarch64__) && defined(__GNUC__) && __GNUC__ >= 12
-/* Use multiple accumulators */
-#define HALFVEC_TARGET __attribute__((target("tune=neoverse-v1")))
-#else
-#define HALFVEC_TARGET
-#endif
-
 float		(*HalfvecL2SquaredDistance) (int dim, half * ax, half * bx);
 float		(*HalfvecInnerProduct) (int dim, half * ax, half * bx);
 double		(*HalfvecCosineSimilarity) (int dim, half * ax, half * bx);
 float		(*HalfvecL1Distance) (int dim, half * ax, half * bx);
 
-HALFVEC_TARGET static float
+static float
 HalfvecL2SquaredDistanceDefault(int dim, half * ax, half * bx)
 {
 	float		distance = 0.0;
@@ -50,7 +43,7 @@ HalfvecL2SquaredDistanceDefault(int dim, half * ax, half * bx)
 	return distance;
 }
 
-HALFVEC_TARGET static float
+static float
 HalfvecInnerProductDefault(int dim, half * ax, half * bx)
 {
 	float		distance = 0.0;
@@ -62,7 +55,7 @@ HalfvecInnerProductDefault(int dim, half * ax, half * bx)
 	return distance;
 }
 
-HALFVEC_TARGET static double
+static double
 HalfvecCosineSimilarityDefault(int dim, half * ax, half * bx)
 {
 	float		similarity = 0.0;
@@ -84,7 +77,7 @@ HalfvecCosineSimilarityDefault(int dim, half * ax, half * bx)
 	return (double) similarity / sqrt((double) norma * (double) normb);
 }
 
-HALFVEC_TARGET static float
+static float
 HalfvecL1DistanceDefault(int dim, half * ax, half * bx)
 {
 	float		distance = 0.0;
