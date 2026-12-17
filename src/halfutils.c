@@ -22,7 +22,7 @@
 #endif
 #endif
 
-#if defined(__aarch64__) && defined(__GNUC__) && __GNUC__ >= 11
+#if defined(__aarch64__) && defined(__GNUC__) && __GNUC__ >= 12
 /* Use multiple accumulators */
 #define HALFVEC_TARGET __attribute__((target("tune=neoverse-v1")))
 #else

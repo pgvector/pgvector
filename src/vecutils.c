@@ -11,7 +11,7 @@
 #else
 #define VECTOR_TARGET __attribute__((target_clones("default", "fma", "avx512f")))
 #endif
-#elif defined(__aarch64__) && defined(__GNUC__) && __GNUC__ >= 11
+#elif defined(__aarch64__) && defined(__GNUC__) && __GNUC__ >= 12
 /* Use multiple accumulators */
 #define VECTOR_TARGET __attribute__((target("tune=neoverse-v1")))
 #else
