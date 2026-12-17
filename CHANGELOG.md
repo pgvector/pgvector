@@ -1,5 +1,6 @@
 ## 1.0.1 (unreleased)
 
+- Improved performance of `vector` and `halfvec` distance functions with GCC < 16 on Linux aarch64
 - Fixed compilation error with musl on aarch64
 
 ## 1.0.0 (2026-12-08)
