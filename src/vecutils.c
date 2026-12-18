@@ -6,10 +6,6 @@
 #include "vecutils.h"
 
 #if defined(USE_DISPATCH) && (defined(__x86_64__) || defined(_M_AMD64))
-#define VECTOR_DISPATCH
-#endif
-
-#ifdef VECTOR_DISPATCH
 #include <immintrin.h>
 
 #if defined(USE__GET_CPUID)
@@ -17,6 +13,8 @@
 #else
 #include <intrin.h>
 #endif
+
+#define VECTOR_FMA_DISPATCH
 #endif
 
 float		(*VectorL2SquaredDistance) (int dim, float *ax, float *bx);
@@ -83,7 +81,7 @@ VectorL1DistanceDefault(int dim, float *ax, float *bx)
 	return distance;
 }
 
-#ifdef VECTOR_DISPATCH
+#ifdef VECTOR_FMA_DISPATCH
 #ifdef _MSC_VER
 #define TARGET_FMA
 #else
@@ -336,7 +334,7 @@ VectorInit(void)
 	VectorCosineSimilarity = VectorCosineSimilarityDefault;
 	VectorL1Distance = VectorL1DistanceDefault;
 
-#ifdef VECTOR_DISPATCH
+#ifdef VECTOR_FMA_DISPATCH
 	if (SupportsCpuFeature(CPU_FEATURE_AVX | CPU_FEATURE_FMA))
 	{
 		VectorL2SquaredDistance = VectorL2SquaredDistanceFma;
