@@ -1,5 +1,6 @@
-## 1.0.1 (unreleased)
+## 1.1.0 (unreleased)
 
+- Improved performance of `halfvec` distance functions with FHM
 - Fixed compilation error with musl on aarch64
 
 ## 1.0.0 (2026-12-08)
