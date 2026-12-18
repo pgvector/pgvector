@@ -5,10 +5,6 @@
 #include "port/pg_bitutils.h"
 
 #if defined(USE_DISPATCH) && (defined(__x86_64__) || defined(_M_AMD64))
-#define BIT_DISPATCH
-#endif
-
-#ifdef BIT_DISPATCH
 #include <immintrin.h>
 
 #if defined(USE__GET_CPUID)
@@ -16,7 +12,11 @@
 #else
 #include <intrin.h>
 #endif
-#elif defined(USE_DISPATCH) && defined(USE_SVE) && (defined(USE_GETAUXVAL) || defined(USE_ELF_AUX_INFO))
+
+#define BIT_AVX512_DISPATCH
+#endif
+
+#if defined(USE_DISPATCH) && defined(USE_SVE) && (defined(USE_GETAUXVAL) || defined(USE_ELF_AUX_INFO))
 #include <arm_sve.h>
 #include <sys/auxv.h>
 
@@ -112,7 +112,7 @@ BitJaccardDistanceDefault(uint32 bytes, unsigned char *ax, unsigned char *bx, ui
 		return 1 - (ab / ((double) (aa + bb - ab)));
 }
 
-#ifdef BIT_DISPATCH
+#ifdef BIT_AVX512_DISPATCH
 #ifdef _MSC_VER
 #define TARGET_AVX512_POPCOUNT
 #else
@@ -209,7 +209,9 @@ SupportsAvx512Popcount(void)
 	/* Check AVX512VPOPCNTDQ */
 	return (exx[2] & CPU_FEATURE_AVX512VPOPCNTDQ) == CPU_FEATURE_AVX512VPOPCNTDQ;
 }
-#elif defined(BIT_SVE_DISPATCH)
+#endif
+
+#if defined(BIT_SVE_DISPATCH)
 #define TARGET_SVE __attribute__((target("+sve")))
 
 TARGET_SVE static uint64
@@ -290,13 +292,15 @@ BitvecInit(void)
 	BitHammingDistance = BitHammingDistanceDefault;
 	BitJaccardDistance = BitJaccardDistanceDefault;
 
-#ifdef BIT_DISPATCH
+#ifdef BIT_AVX512_DISPATCH
 	if (SupportsAvx512Popcount())
 	{
 		BitHammingDistance = BitHammingDistanceAvx512Popcount;
 		BitJaccardDistance = BitJaccardDistanceAvx512Popcount;
 	}
-#elif defined(BIT_SVE_DISPATCH)
+#endif
+
+#if defined(BIT_SVE_DISPATCH)
 	if (SupportsSve())
 	{
 		BitHammingDistance = BitHammingDistanceSve;

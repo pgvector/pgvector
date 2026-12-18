@@ -6,10 +6,6 @@
 #include "common/shortest_dec.h"
 #include "halfvec.h"
 
-#ifdef F16C_SUPPORT
-#include <immintrin.h>
-#endif
-
 extern float (*HalfvecL2SquaredDistance) (int dim, half * ax, half * bx);
 extern float (*HalfvecInnerProduct) (int dim, half * ax, half * bx);
 extern double (*HalfvecCosineSimilarity) (int dim, half * ax, half * bx);
@@ -62,9 +58,7 @@ HalfIsZero(half num)
 static inline float
 HalfToFloat4(half num)
 {
-#if defined(F16C_SUPPORT)
-	return _cvtsh_ss(num);
-#elif defined(FLT16_SUPPORT)
+#if defined(FLT16_SUPPORT)
 	return (float) num;
 #else
 	union
@@ -146,9 +140,7 @@ HalfToFloat4(half num)
 static inline half
 Float4ToHalfUnchecked(float num)
 {
-#if defined(F16C_SUPPORT)
-	return _cvtss_sh(num, 0);
-#elif defined(FLT16_SUPPORT)
+#if defined(FLT16_SUPPORT)
 	return (_Float16) num;
 #else
 	union
