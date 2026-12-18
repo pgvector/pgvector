@@ -68,10 +68,6 @@
 #endif
 #endif
 
-#if defined(USE_DISPATCH) && (defined(__x86_64__) || defined(_M_AMD64))
-#define HALFVEC_DISPATCH
-#endif
-
 #if defined(__FLT16_MAX__) && !defined(__FreeBSD__) && (!defined(__i386__) || defined(__SSE2__))
 #define FLT16_SUPPORT
 #endif
