@@ -5,7 +5,7 @@
 #include "halfutils.h"
 #include "halfvec.h"
 
-#ifdef HALFVEC_DISPATCH
+#if defined(USE_DISPATCH) && (defined(__x86_64__) || defined(_M_AMD64))
 #include <immintrin.h>
 
 #if defined(USE__GET_CPUID)
@@ -13,7 +13,11 @@
 #else
 #include <intrin.h>
 #endif
-#elif defined(USE_DISPATCH) && defined(USE_SVE) && (defined(USE_GETAUXVAL) || defined(USE_ELF_AUX_INFO))
+
+#define HALFVEC_DISPATCH
+#endif
+
+#if defined(USE_DISPATCH) && defined(USE_SVE) && (defined(USE_GETAUXVAL) || defined(USE_ELF_AUX_INFO))
 #include <arm_sve.h>
 #include <sys/auxv.h>
 
@@ -343,7 +347,9 @@ SupportsCpuFeature(unsigned int feature)
 	/* Now check features */
 	return (exx[2] & feature) == feature;
 }
-#elif defined(HALFVEC_SVE_DISPATCH)
+#endif
+
+#if defined(HALFVEC_SVE_DISPATCH)
 #define TARGET_SVE2 __attribute__((target("+sve2")))
 
 #define SVE_SUM(a, b, c, d, pt) svaddv_f32(pt, svadd_f32_x(pt, svadd_f32_x(pt, a, b), svadd_f32_x(pt, c, d)))
@@ -593,7 +599,9 @@ HalfvecInit(void)
 		/* Does not require FMA, but keep logic simple */
 		HalfvecL1Distance = HalfvecL1DistanceF16c;
 	}
-#elif defined(HALFVEC_SVE_DISPATCH)
+#endif
+
+#if defined(HALFVEC_SVE_DISPATCH)
 	if (SupportsSve2())
 	{
 		HalfvecL2SquaredDistance = HalfvecL2SquaredDistanceSve2;
