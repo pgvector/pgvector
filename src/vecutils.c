@@ -368,6 +368,8 @@ VectorInnerProductNeon(int dim, float *ax, float *bx)
 
 	distance = vaddvq_f32(vaddq_f32(vaddq_f32(dist0, dist1), vaddq_f32(dist2, dist3)));
 
+#pragma GCC novector
+#pragma clang loop vectorize(disable)
 	for (; i < dim; i++)
 		distance += ax[i] * bx[i];
 
