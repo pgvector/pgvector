@@ -17,6 +17,12 @@
 #define VECTOR_FMA_DISPATCH
 #endif
 
+#if defined(USE_DISPATCH) && defined(USE_NEON)
+#include <arm_neon.h>
+
+#define VECTOR_NEON_DISPATCH
+#endif
+
 float		(*VectorL2SquaredDistance) (int dim, float *ax, float *bx);
 float		(*VectorInnerProduct) (int dim, float *ax, float *bx);
 double		(*VectorCosineSimilarity) (int dim, float *ax, float *bx);
@@ -322,6 +328,53 @@ SupportsCpuFeature(unsigned int feature)
 }
 #endif
 
+#ifdef VECTOR_NEON_DISPATCH
+static float
+VectorInnerProductNeon(int dim, float *ax, float *bx)
+{
+	float		distance;
+	int			i;
+	int			count = (dim / 16) * 16;
+	int			count4 = (dim / 4) * 4;
+	float32x4_t dist0 = vdupq_n_f32(0.0);
+	float32x4_t dist1 = vdupq_n_f32(0.0);
+	float32x4_t dist2 = vdupq_n_f32(0.0);
+	float32x4_t dist3 = vdupq_n_f32(0.0);
+
+	for (i = 0; i < count; i += 16)
+	{
+		float32x4_t axi0 = vld1q_f32((float32_t *) (ax + i));
+		float32x4_t axi1 = vld1q_f32((float32_t *) (ax + i + 4));
+		float32x4_t axi2 = vld1q_f32((float32_t *) (ax + i + 8));
+		float32x4_t axi3 = vld1q_f32((float32_t *) (ax + i + 12));
+		float32x4_t bxi0 = vld1q_f32((float32_t *) (bx + i));
+		float32x4_t bxi1 = vld1q_f32((float32_t *) (bx + i + 4));
+		float32x4_t bxi2 = vld1q_f32((float32_t *) (bx + i + 8));
+		float32x4_t bxi3 = vld1q_f32((float32_t *) (bx + i + 12));
+
+		dist0 = vfmaq_f32(dist0, axi0, bxi0);
+		dist1 = vfmaq_f32(dist1, axi1, bxi1);
+		dist2 = vfmaq_f32(dist2, axi2, bxi2);
+		dist3 = vfmaq_f32(dist3, axi3, bxi3);
+	}
+
+	for (; i < count4; i += 4)
+	{
+		float32x4_t axi0 = vld1q_f32((float32_t *) (ax + i));
+		float32x4_t bxi0 = vld1q_f32((float32_t *) (bx + i));
+
+		dist0 = vfmaq_f32(dist0, axi0, bxi0);
+	}
+
+	distance = vaddvq_f32(vaddq_f32(vaddq_f32(dist0, dist1), vaddq_f32(dist2, dist3)));
+
+	for (; i < dim; i++)
+		distance += ax[i] * bx[i];
+
+	return distance;
+}
+#endif
+
 void
 VectorInit(void)
 {
@@ -343,5 +396,9 @@ VectorInit(void)
 		/* Does not require FMA, but keep logic simple */
 		VectorL1Distance = VectorL1DistanceFma;
 	}
+#endif
+
+#ifdef VECTOR_NEON_DISPATCH
+	VectorInnerProduct = VectorInnerProductNeon;
 #endif
 }
