@@ -72,10 +72,7 @@
 #define HALFVEC_DISPATCH
 #endif
 
-/* F16C has better performance than _Float16 (on x86-64) */
-#if defined(__F16C__)
-#define F16C_SUPPORT
-#elif defined(__FLT16_MAX__) && !defined(__FreeBSD__) && (!defined(__i386__) || defined(__SSE2__))
+#if defined(__FLT16_MAX__) && !defined(__FreeBSD__) && (!defined(__i386__) || defined(__SSE2__))
 #define FLT16_SUPPORT
 #endif
 
