@@ -268,7 +268,6 @@ HalfvecCosineSimilarityF16c(int dim, half * ax, half * bx)
 	_mm256_storeu_ps(s2, _mm256_add_ps(nb0, nb1));
 	normb = s2[0] + s2[1] + s2[2] + s2[3] + s2[4] + s2[5] + s2[6] + s2[7];
 
-	/* Auto-vectorized */
 	for (; i < dim; i++)
 	{
 		float		axi = HalfToFloat4(ax[i]);
