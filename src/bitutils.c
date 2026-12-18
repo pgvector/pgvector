@@ -13,7 +13,7 @@
 #include <intrin.h>
 #endif
 
-#define BIT_DISPATCH
+#define BIT_AVX512_DISPATCH
 #endif
 
 #if defined(USE_DISPATCH) && defined(USE_SVE) && (defined(USE_GETAUXVAL) || defined(USE_ELF_AUX_INFO))
@@ -112,7 +112,7 @@ BitJaccardDistanceDefault(uint32 bytes, unsigned char *ax, unsigned char *bx, ui
 		return 1 - (ab / ((double) (aa + bb - ab)));
 }
 
-#ifdef BIT_DISPATCH
+#ifdef BIT_AVX512_DISPATCH
 #ifdef _MSC_VER
 #define TARGET_AVX512_POPCOUNT
 #else
@@ -292,7 +292,7 @@ BitvecInit(void)
 	BitHammingDistance = BitHammingDistanceDefault;
 	BitJaccardDistance = BitJaccardDistanceDefault;
 
-#ifdef BIT_DISPATCH
+#ifdef BIT_AVX512_DISPATCH
 	if (SupportsAvx512Popcount())
 	{
 		BitHammingDistance = BitHammingDistanceAvx512Popcount;

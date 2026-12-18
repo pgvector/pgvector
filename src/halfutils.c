@@ -14,7 +14,7 @@
 #include <intrin.h>
 #endif
 
-#define HALFVEC_DISPATCH
+#define HALFVEC_F16C_DISPATCH
 #endif
 
 #if defined(USE_DISPATCH) && defined(USE_SVE) && (defined(USE_GETAUXVAL) || defined(USE_ELF_AUX_INFO))
@@ -93,7 +93,7 @@ HalfvecL1DistanceDefault(int dim, half * ax, half * bx)
 	return distance;
 }
 
-#ifdef HALFVEC_DISPATCH
+#ifdef HALFVEC_F16C_DISPATCH
 #ifdef _MSC_VER
 #define TARGET_F16C
 #else
@@ -590,7 +590,7 @@ HalfvecInit(void)
 	HalfvecCosineSimilarity = HalfvecCosineSimilarityDefault;
 	HalfvecL1Distance = HalfvecL1DistanceDefault;
 
-#ifdef HALFVEC_DISPATCH
+#ifdef HALFVEC_F16C_DISPATCH
 	if (SupportsCpuFeature(CPU_FEATURE_AVX | CPU_FEATURE_F16C | CPU_FEATURE_FMA))
 	{
 		HalfvecL2SquaredDistance = HalfvecL2SquaredDistanceF16c;
