@@ -1,0 +1,16 @@
+SELECT oprleft::regtype::text AS left_type,
+	oprright::regtype::text AS right_type,
+	oprrest,
+	oprjoin
+FROM pg_operator
+WHERE oprname = '<>'
+	AND oprleft = oprright
+	AND oprleft IN ('vector'::regtype, 'halfvec'::regtype, 'sparsevec'::regtype)
+ORDER BY oprleft::regtype::text;
+ left_type | right_type | oprrest |  oprjoin   
+-----------+------------+---------+------------
+ halfvec   | halfvec    | neqsel  | neqjoinsel
+ sparsevec | sparsevec  | neqsel  | neqjoinsel
+ vector    | vector     | neqsel  | neqjoinsel
+(3 rows)
+
