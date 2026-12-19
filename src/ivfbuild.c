@@ -263,7 +263,7 @@ GetNextTuple(Tuplesortstate *sortstate, TupleDesc tupdesc, TupleTableSlot *slot,
  * Create initial entry pages
  */
 static void
-InsertTuples(Relation index, IvfflatBuildState * buildstate, ForkNumber forkNum)
+InsertTuples(Relation index, IvfflatBuildState * buildstate, ForkNumber forkNum, ListInfo * listInfo)
 {
 	int			list;
 	IndexTuple	itup = NULL;	/* silence compiler warning */
@@ -320,7 +320,7 @@ InsertTuples(Relation index, IvfflatBuildState * buildstate, ForkNumber forkNum)
 		IvfflatCommitBuffer(buf, state);
 
 		/* Set the start and insert pages */
-		IvfflatUpdateList(index, buildstate->listInfo[i], insertPage, InvalidBlockNumber, startPage, forkNum);
+		IvfflatUpdateList(index, listInfo[i], insertPage, InvalidBlockNumber, startPage, forkNum);
 	}
 }
 
@@ -399,9 +399,6 @@ InitBuildState(IvfflatBuildState * buildstate, Relation heap, Relation index, In
 	IvfflatCheckMemoryUsage(buildstate->memoryUsed);
 	buildstate->centers = VectorArrayInit(buildstate->lists, buildstate->itemsize);
 
-	/* TODO Move allocation to page creation */
-	buildstate->listInfo = palloc_array_checked(ListInfo, buildstate->lists);
-
 	buildstate->tmpCtx = AllocSetContextCreate(CurrentMemoryContext,
 											   "Ivfflat build temporary context",
 											   ALLOCSET_DEFAULT_SIZES);
@@ -422,7 +419,6 @@ static void
 FreeBuildState(IvfflatBuildState * buildstate)
 {
 	VectorArrayFree(buildstate->centers);
-	pfree(buildstate->listInfo);
 
 #ifdef IVFFLAT_KMEANS_DEBUG
 	pfree(buildstate->listSums);
@@ -514,7 +510,7 @@ CreateMetaPage(Relation index, int dimensions, int lists, ForkNumber forkNum)
  */
 static void
 CreateListPages(Relation index, VectorArray centers, int lists,
-				ForkNumber forkNum, ListInfo * *listInfo)
+				ForkNumber forkNum, ListInfo * listInfo)
 {
 	Buffer		buf;
 	Page		page;
@@ -550,8 +546,8 @@ CreateListPages(Relation index, VectorArray centers, int lists,
 			elog(ERROR, "failed to add index item to \"%s\"", RelationGetRelationName(index));
 
 		/* Save location info */
-		(*listInfo)[i].blkno = BufferGetBlockNumber(buf);
-		(*listInfo)[i].offno = offno;
+		listInfo[i].blkno = BufferGetBlockNumber(buf);
+		listInfo[i].offno = offno;
 	}
 
 	IvfflatCommitBuffer(buf, state);
@@ -1057,7 +1053,7 @@ AssignTuples(IvfflatBuildState * buildstate)
  * Create entry pages
  */
 static void
-CreateEntryPages(IvfflatBuildState * buildstate, ForkNumber forkNum)
+CreateEntryPages(IvfflatBuildState * buildstate, ForkNumber forkNum, ListInfo * listInfo)
 {
 	/* Assign */
 	IvfflatBench("assign tuples", AssignTuples(buildstate));
@@ -1066,7 +1062,7 @@ CreateEntryPages(IvfflatBuildState * buildstate, ForkNumber forkNum)
 	IvfflatBench("sort tuples", tuplesort_performsort(buildstate->sortstate));
 
 	/* Load */
-	IvfflatBench("load tuples", InsertTuples(buildstate->index, buildstate, forkNum));
+	IvfflatBench("load tuples", InsertTuples(buildstate->index, buildstate, forkNum, listInfo));
 
 	/* End sort */
 	tuplesort_end(buildstate->sortstate);
@@ -1074,6 +1070,21 @@ CreateEntryPages(IvfflatBuildState * buildstate, ForkNumber forkNum)
 	/* End parallel build */
 	if (buildstate->ivfleader)
 		IvfflatEndParallel(buildstate->ivfleader);
+}
+
+/*
+ * Create pages
+ */
+static void
+CreatePages(Relation index, IvfflatBuildState * buildstate, ForkNumber forkNum)
+{
+	ListInfo   *listInfo = palloc_array_checked(ListInfo, buildstate->lists);
+
+	CreateMetaPage(index, buildstate->dimensions, buildstate->lists, forkNum);
+	CreateListPages(index, buildstate->centers, buildstate->lists, forkNum, listInfo);
+	CreateEntryPages(buildstate, forkNum, listInfo);
+
+	pfree(listInfo);
 }
 
 /*
@@ -1087,10 +1098,7 @@ BuildIndex(Relation heap, Relation index, IndexInfo *indexInfo,
 
 	ComputeCenters(buildstate);
 
-	/* Create pages */
-	CreateMetaPage(index, buildstate->dimensions, buildstate->lists, forkNum);
-	CreateListPages(index, buildstate->centers, buildstate->lists, forkNum, &buildstate->listInfo);
-	CreateEntryPages(buildstate, forkNum);
+	CreatePages(index, buildstate, forkNum);
 
 	/* Write WAL for initialization fork since GenericXLog functions do not */
 	if (forkNum == INIT_FORKNUM)

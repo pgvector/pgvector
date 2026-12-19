@@ -222,7 +222,6 @@ typedef struct IvfflatBuildState
 	/* Variables */
 	VectorArray samples;
 	VectorArray centers;
-	ListInfo   *listInfo;
 	Size		itemsize;
 
 #ifdef IVFFLAT_KMEANS_DEBUG
