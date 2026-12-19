@@ -324,7 +324,7 @@ COMMENT ON OPERATOR = (vector, vector) IS 'equal';
 CREATE OPERATOR <> (
 	LEFTARG = vector, RIGHTARG = vector, PROCEDURE = vector_ne,
 	COMMUTATOR = <> , NEGATOR = = ,
-	RESTRICT = eqsel, JOIN = eqjoinsel
+	RESTRICT = neqsel, JOIN = neqjoinsel
 );
 
 COMMENT ON OPERATOR <> (vector, vector) IS 'not equal';
@@ -784,7 +784,7 @@ COMMENT ON OPERATOR = (halfvec, halfvec) IS 'equal';
 CREATE OPERATOR <> (
 	LEFTARG = halfvec, RIGHTARG = halfvec, PROCEDURE = halfvec_ne,
 	COMMUTATOR = <> , NEGATOR = = ,
-	RESTRICT = eqsel, JOIN = eqjoinsel
+	RESTRICT = neqsel, JOIN = neqjoinsel
 );
 
 COMMENT ON OPERATOR <> (halfvec, halfvec) IS 'not equal';
@@ -1159,7 +1159,7 @@ COMMENT ON OPERATOR = (sparsevec, sparsevec) IS 'equal';
 CREATE OPERATOR <> (
 	LEFTARG = sparsevec, RIGHTARG = sparsevec, PROCEDURE = sparsevec_ne,
 	COMMUTATOR = <> , NEGATOR = = ,
-	RESTRICT = eqsel, JOIN = eqjoinsel
+	RESTRICT = neqsel, JOIN = neqjoinsel
 );
 
 COMMENT ON OPERATOR <> (sparsevec, sparsevec) IS 'not equal';
