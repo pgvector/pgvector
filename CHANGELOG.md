@@ -1,5 +1,6 @@
 ## 1.0.1 (unreleased)
 
+- Reduced memory usage for parallel IVFFlat index builds
 - Fixed compilation error with musl on aarch64
 
 ## 1.0.0 (2026-12-08)

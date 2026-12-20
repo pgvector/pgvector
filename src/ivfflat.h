@@ -110,12 +110,13 @@ typedef enum IvfflatIterativeScanMode
 	IVFFLAT_ITERATIVE_SCAN_RELAXED
 }			IvfflatIterativeScanMode;
 
+/* Ensure items is aligned */
 typedef struct VectorArrayData
 {
 	int			length;
 	int			capacity;
 	Size		itemsize;
-	char	   *items;
+	char		items[FLEXIBLE_ARRAY_MEMBER];
 }			VectorArrayData;
 
 typedef VectorArrayData * VectorArray;
@@ -180,7 +181,7 @@ typedef struct IvfflatLeader
 	IvfflatShared *ivfshared;
 	Sharedsort *sharedsort;
 	Snapshot	snapshot;
-	char	   *ivfcenters;
+	VectorArray ivfcenters;
 	WalUsage   *walusage;
 	BufferUsage *bufferusage;
 }			IvfflatLeader;
@@ -339,7 +340,7 @@ typedef struct IvfflatScanOpaqueData
 
 typedef IvfflatScanOpaqueData * IvfflatScanOpaque;
 
-#define VECTOR_ARRAY_SIZE(_length, _size) add_size(sizeof(VectorArrayData), mul_size(_length, MAXALIGN(_size)))
+#define VECTOR_ARRAY_SIZE(_length, _size) add_size(offsetof(VectorArrayData, items), mul_size(_length, MAXALIGN(_size)))
 
 /* Use functions instead of macros to avoid double evaluation */
 

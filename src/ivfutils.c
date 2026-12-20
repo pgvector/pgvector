@@ -33,11 +33,10 @@ VectorArrayInit(int capacity, Size itemsize)
 	/* Ensure items are aligned to prevent UB */
 	itemsize = MAXALIGN(itemsize);
 
-	res = palloc_object(VectorArrayData);
+	res = palloc_extended(VECTOR_ARRAY_SIZE(capacity, itemsize), MCXT_ALLOC_ZERO | MCXT_ALLOC_HUGE);
 	res->length = 0;
 	res->capacity = capacity;
 	res->itemsize = itemsize;
-	res->items = palloc_extended(mul_size(capacity, itemsize), MCXT_ALLOC_ZERO | MCXT_ALLOC_HUGE);
 	return res;
 }
 
@@ -47,7 +46,6 @@ VectorArrayInit(int capacity, Size itemsize)
 void
 VectorArrayFree(VectorArray arr)
 {
-	pfree(arr->items);
 	pfree(arr);
 }
 
