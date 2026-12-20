@@ -735,10 +735,17 @@ InitBuildState(HnswBuildState * buildstate, Relation heap, Relation index, Index
 	buildstate->ml = HnswGetMl(buildstate->m);
 	buildstate->maxLevel = HnswGetMaxLevel(buildstate->m);
 
+#if PG_VERSION_NUM >= 170000
+	buildstate->graphCtx = BumpContextCreate(CurrentMemoryContext,
+											 "Hnsw build graph context",
+											 1024 * 1024, 1024 * 1024,
+											 1024 * 1024);
+#else
 	buildstate->graphCtx = GenerationContextCreate(CurrentMemoryContext,
 												   "Hnsw build graph context",
 												   1024 * 1024, 1024 * 1024,
 												   1024 * 1024);
+#endif
 	buildstate->tmpCtx = AllocSetContextCreate(CurrentMemoryContext,
 											   "Hnsw build temporary context",
 											   ALLOCSET_DEFAULT_SIZES);
