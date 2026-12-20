@@ -416,6 +416,9 @@ ivfflathandler(PG_FUNCTION_ARGS)
 		.amconsistentequality = false,
 		.amconsistentordering = false,
 		.amcanbackward = false,
+#if PG_VERSION_NUM >= 200000
+		.amcanmarkpos = false,
+#endif
 		.amcanunique = false,
 		.amcanmulticol = false,
 		.amoptionalkey = true,
@@ -448,11 +451,20 @@ ivfflathandler(PG_FUNCTION_ARGS)
 		.amadjustmembers = NULL,
 		.ambeginscan = ivfflatbeginscan,
 		.amrescan = ivfflatrescan,
+#if PG_VERSION_NUM >= 200000
+		.amgetbatch = NULL,
+		.amunguardbatch = NULL,
+		.amkillitemsbatch = NULL,
+#endif
 		.amgettuple = ivfflatgettuple,
 		.amgetbitmap = NULL,
 		.amendscan = ivfflatendscan,
+#if PG_VERSION_NUM >= 200000
+		.amposreset = NULL,
+#else
 		.ammarkpos = NULL,
 		.amrestrpos = NULL,
+#endif
 		.amestimateparallelscan = NULL,
 		.aminitparallelscan = NULL,
 		.amparallelrescan = NULL,

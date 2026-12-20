@@ -484,6 +484,9 @@ hnswhandler(PG_FUNCTION_ARGS)
 		.amconsistentequality = false,
 		.amconsistentordering = false,
 		.amcanbackward = false,
+#if PG_VERSION_NUM >= 200000
+		.amcanmarkpos = false,
+#endif
 		.amcanunique = false,
 		.amcanmulticol = false,
 		.amoptionalkey = true,
@@ -516,11 +519,20 @@ hnswhandler(PG_FUNCTION_ARGS)
 		.amadjustmembers = NULL,
 		.ambeginscan = hnswbeginscan,
 		.amrescan = hnswrescan,
+#if PG_VERSION_NUM >= 200000
+		.amgetbatch = NULL,
+		.amunguardbatch = NULL,
+		.amkillitemsbatch = NULL,
+#endif
 		.amgettuple = hnswgettuple,
 		.amgetbitmap = NULL,
 		.amendscan = hnswendscan,
+#if PG_VERSION_NUM >= 200000
+		.amposreset = NULL,
+#else
 		.ammarkpos = NULL,
 		.amrestrpos = NULL,
+#endif
 		.amestimateparallelscan = NULL,
 		.aminitparallelscan = NULL,
 		.amparallelrescan = NULL,
