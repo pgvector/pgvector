@@ -815,6 +815,9 @@ HnswLoadNeighborTids(HnswElement element, ItemPointerData *indextids, Relation i
 		return false;
 	}
 
+	if (element->level < lc)
+		elog(ERROR, "cannot load neighbors at level");
+
 	/* Copy to minimize lock time */
 	start = mul_size(element->level - lc, m);
 	memcpy(indextids, ntup->indextids + start, mul_size(sizeof(ItemPointerData), lm));
