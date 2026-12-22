@@ -183,7 +183,9 @@ NeedsUpdated(HnswVacuumState * vacuumstate, HnswElement element)
 	page = BufferGetPage(buf);
 	ntup = (HnswNeighborTuple) PageGetItem(page, PageGetItemId(page, element->neighborOffno));
 
-	Assert(HnswIsNeighborTuple(ntup));
+	/* Ensure neighbor tuple */
+	if (!HnswIsNeighborTuple(ntup))
+		elog(ERROR, "expected neighbor tuple");
 
 	/* Check neighbors */
 	for (int i = 0; i < ntup->count; i++)
