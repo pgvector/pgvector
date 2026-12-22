@@ -1162,6 +1162,10 @@ HnswSearchLayer(char *base, HnswQuery * q, List *ep, int ef, int lc, Relation in
 					continue;
 			}
 
+			/* Make robust to issues */
+			if (eElement->level < lc)
+				continue;
+
 			if (!(float8_lt(eDistance, f->distance) || alwaysAdd))
 			{
 				if (discarded != NULL)
@@ -1173,10 +1177,6 @@ HnswSearchLayer(char *base, HnswQuery * q, List *ep, int ef, int lc, Relation in
 
 				continue;
 			}
-
-			/* Make robust to issues */
-			if (eElement->level < lc)
-				continue;
 
 			/* Create a new candidate */
 			e = HnswInitSearchCandidate(base, eElement, eDistance);
