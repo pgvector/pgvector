@@ -352,6 +352,11 @@ HnswGetMetaPageInfo(Relation index, int *m, int *dimensions, HnswElement * entry
 	{
 		if (BlockNumberIsValid(metap->entryBlkno))
 		{
+			/* Safety check */
+			/* TODO Ensure m is checked */
+			if (metap->entryLevel < 0 || metap->entryLevel > HnswGetMaxLevel(metap->m))
+				elog(ERROR, "entry level is not valid");
+
 			*entryPoint = HnswInitElementFromBlock(metap->entryBlkno, metap->entryOffno);
 			(*entryPoint)->level = metap->entryLevel;
 		}
