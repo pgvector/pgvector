@@ -557,13 +557,14 @@ HnswLoadElementImpl(Buffer buf, OffsetNumber offno, double *distance, HnswQuery 
 	Page		page;
 	HnswElementTuple etup;
 
+	/* Read tuple */
 	LockBuffer(buf, BUFFER_LOCK_SHARE);
 	page = BufferGetPage(buf);
-
 	etup = (HnswElementTuple) PageGetItem(page, PageGetItemId(page, offno));
 
 	Assert(HnswIsElementTuple(etup));
 
+	/* Handle deleted */
 	if (unlikely(etup->deleted))
 	{
 		if (skipDeleted)
