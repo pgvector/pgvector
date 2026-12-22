@@ -553,6 +553,7 @@ HnswGetElementTuple(Page page, OffsetNumber offno)
 {
 	HnswElementTuple etup = (HnswElementTuple) PageGetItem(page, PageGetItemId(page, offno));
 
+	/* Safety check */
 	if (!HnswIsElementTuple(etup))
 		elog(ERROR, "expected element tuple");
 
@@ -564,6 +565,7 @@ HnswGetNeighborTuple(Page page, OffsetNumber offno)
 {
 	HnswNeighborTuple ntup = (HnswNeighborTuple) PageGetItem(page, PageGetItemId(page, offno));
 
+	/* Safety check */
 	if (!HnswIsNeighborTuple(ntup))
 		elog(ERROR, "expected neighbor tuple");
 
