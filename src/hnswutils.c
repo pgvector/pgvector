@@ -601,11 +601,11 @@ HnswLoadElementImpl(Buffer buf, OffsetNumber offno, double *distance, HnswQuery 
  * Load an element and optionally get its distance from q
  */
 void
-HnswLoadElement(HnswElement element, double *distance, HnswQuery * q, Relation index, HnswSupport * support, bool loadVec, double *maxDistance)
+HnswLoadElement(HnswElement element, double *distance, HnswQuery * q, Relation index, HnswSupport * support, bool loadVec)
 {
 	Buffer		buf = ReadBuffer(index, element->blkno);
 
-	HnswLoadElementImpl(buf, element->offno, distance, q, index, support, loadVec, maxDistance, &element, false, false);
+	HnswLoadElementImpl(buf, element->offno, distance, q, index, support, loadVec, NULL, &element, false, false);
 }
 
 /*
@@ -644,7 +644,7 @@ HnswEntryCandidate(char *base, HnswElement entryPoint, HnswQuery * q, Relation i
 	if (inMemory)
 		distance = GetElementDistance(base, entryPoint, q, support);
 	else
-		HnswLoadElement(entryPoint, &distance, q, index, support, loadVec, NULL);
+		HnswLoadElement(entryPoint, &distance, q, index, support, loadVec);
 
 	return HnswInitSearchCandidate(base, entryPoint, distance);
 }

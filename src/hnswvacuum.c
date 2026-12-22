@@ -336,7 +336,7 @@ RepairGraphEntryPoint(HnswVacuumState * vacuumstate)
 		if (highestPoint != NULL)
 		{
 			/* Load element */
-			HnswLoadElement(highestPoint, NULL, NULL, index, support, true, NULL);
+			HnswLoadElement(highestPoint, NULL, NULL, index, support, true);
 			highestPointLoaded = true;
 
 			/* Repair if needed */
@@ -380,7 +380,7 @@ RepairGraphEntryPoint(HnswVacuumState * vacuumstate)
 			 * is outdated, this can remove connections at higher levels in
 			 * the graph until they are repaired, but this should be fine.
 			 */
-			HnswLoadElement(entryPoint, NULL, NULL, index, support, true, NULL);
+			HnswLoadElement(entryPoint, NULL, NULL, index, support, true);
 
 			if (NeedsUpdated(vacuumstate, entryPoint))
 				RepairGraphElement(vacuumstate, entryPoint, highestPoint);

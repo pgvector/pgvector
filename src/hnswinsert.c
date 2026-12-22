@@ -453,7 +453,7 @@ LoadElementsForInsert(HnswNeighborArray * neighbors, HnswQuery * q, int *idx, Re
 		HnswElement element = HnswPtrAccess(base, hc->element);
 		double		distance;
 
-		HnswLoadElement(element, &distance, q, index, support, true, NULL);
+		HnswLoadElement(element, &distance, q, index, support, true);
 		hc->distance = distance;
 
 		/* Prune element if being deleted */
