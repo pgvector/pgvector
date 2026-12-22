@@ -552,7 +552,7 @@ HnswGetDistance(Datum a, Datum b, HnswSupport * support)
  * Load an element and optionally get its distance from q
  */
 static void
-HnswLoadElementImpl(Buffer buf, OffsetNumber offno, double *distance, HnswQuery * q, Relation index, HnswSupport * support, bool loadVec, double *maxDistance, HnswElement * element, bool vacuuming)
+HnswLoadElementImpl(Buffer buf, OffsetNumber offno, double *distance, HnswQuery * q, Relation index, HnswSupport * support, bool loadVec, double *maxDistance, HnswElement * element, bool vacuuming, bool skipDeleted)
 {
 	Page		page;
 	HnswElementTuple etup;
@@ -566,7 +566,15 @@ HnswLoadElementImpl(Buffer buf, OffsetNumber offno, double *distance, HnswQuery 
 	Assert(HnswIsElementTuple(etup));
 
 	if (unlikely(etup->deleted))
+	{
+		if (skipDeleted)
+		{
+			UnlockReleaseBuffer(buf);
+			return;
+		}
+
 		elog(ERROR, "cannot load deleted element");
+	}
 
 	/* Calculate distance */
 	if (distance != NULL)
@@ -597,7 +605,7 @@ HnswLoadElement(HnswElement element, double *distance, HnswQuery * q, Relation i
 {
 	Buffer		buf = ReadBuffer(index, element->blkno);
 
-	HnswLoadElementImpl(buf, element->offno, distance, q, index, support, loadVec, maxDistance, &element, false);
+	HnswLoadElementImpl(buf, element->offno, distance, q, index, support, loadVec, maxDistance, &element, false, false);
 }
 
 /*
@@ -1148,7 +1156,7 @@ HnswSearchLayer(char *base, HnswQuery * q, List *ep, int ef, int lc, Relation in
 
 				/* Avoid any allocations if not adding */
 				eElement = NULL;
-				HnswLoadElementImpl(buf, offno, &eDistance, q, index, support, inserting, alwaysAdd || discarded != NULL ? NULL : &f->distance, &eElement, skipElement != NULL);
+				HnswLoadElementImpl(buf, offno, &eDistance, q, index, support, inserting, alwaysAdd || discarded != NULL ? NULL : &f->distance, &eElement, skipElement != NULL, true);
 
 				if (eElement == NULL)
 					continue;

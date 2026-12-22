@@ -1,5 +1,6 @@
 ## 1.0.1 (unreleased)
 
+- Fixed possible error with index scans on replicas during HNSW vacuuming
 - Fixed compilation error with musl on aarch64
 
 ## 1.0.0 (2026-12-08)
