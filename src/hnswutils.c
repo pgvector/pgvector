@@ -821,7 +821,7 @@ HnswLoadNeighborTids(HnswElement element, ItemPointerData *indextids, Relation i
 		return false;
 	}
 
-	if (element->level < lc)
+	if (lc > element->level)
 		elog(ERROR, "cannot load neighbors at level");
 
 	/* Copy to minimize lock time */
