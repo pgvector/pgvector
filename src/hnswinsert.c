@@ -541,7 +541,6 @@ UpdateNeighborOnDisk(HnswElement element, HnswElement newElement, int idx, int m
 	GenericXLogState *state;
 	HnswNeighborTuple ntup;
 	int			startIdx;
-	OffsetNumber offno = element->neighborOffno;
 
 	/* Register page */
 	buf = ReadBuffer(index, element->neighborPage);
@@ -558,7 +557,7 @@ UpdateNeighborOnDisk(HnswElement element, HnswElement newElement, int idx, int m
 	}
 
 	/* Get tuple */
-	ntup = HnswGetNeighborTuple(page, offno);
+	ntup = HnswGetNeighborTuple(page, element->neighborOffno);
 
 	/* Calculate index for update */
 	startIdx = (element->level - lc) * m;
