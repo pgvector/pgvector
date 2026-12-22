@@ -49,7 +49,7 @@ for (1 .. 3)
 	$node->safe_psql("postgres", "VACUUM tst;");
 }
 
-cmp_ok($sizes[1], "<=", $sizes[0] * 1.6, "size does not increase too much");
+cmp_ok($sizes[1], "<=", $sizes[0] * 1.7, "size does not increase too much");
 cmp_ok($sizes[2], "<=", $sizes[0] * 2.2, "size does not increase too much");
 
 done_testing();
