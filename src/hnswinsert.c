@@ -558,7 +558,7 @@ UpdateNeighborOnDisk(HnswElement element, HnswElement newElement, int idx, int m
 	}
 
 	/* Get tuple */
-	ntup = (HnswNeighborTuple) PageGetItem(page, PageGetItemId(page, offno));
+	ntup = HnswGetNeighborTuple(page, offno);
 
 	/* Calculate index for update */
 	startIdx = (element->level - lc) * m;
@@ -667,7 +667,7 @@ AddDuplicateOnDisk(Relation index, HnswElement element, HnswElement dup, bool bu
 	}
 
 	/* Find space */
-	etup = (HnswElementTuple) PageGetItem(page, PageGetItemId(page, dup->offno));
+	etup = HnswGetElementTuple(page, dup->offno);
 	for (i = 0; i < HNSW_HEAPTIDS; i++)
 	{
 		if (!ItemPointerIsValid(&etup->heaptids[i]))

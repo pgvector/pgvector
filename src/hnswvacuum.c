@@ -181,11 +181,7 @@ NeedsUpdated(HnswVacuumState * vacuumstate, HnswElement element)
 	buf = ReadBufferExtended(index, MAIN_FORKNUM, element->neighborPage, RBM_NORMAL, bas);
 	LockBuffer(buf, BUFFER_LOCK_SHARE);
 	page = BufferGetPage(buf);
-	ntup = (HnswNeighborTuple) PageGetItem(page, PageGetItemId(page, element->neighborOffno));
-
-	/* Safety check */
-	if (!HnswIsNeighborTuple(ntup))
-		elog(ERROR, "expected neighbor tuple");
+	ntup = HnswGetNeighborTuple(page, element->neighborOffno);
 
 	/* Check neighbors */
 	for (int i = 0; i < ntup->count; i++)

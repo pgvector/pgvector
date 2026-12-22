@@ -548,6 +548,28 @@ HnswGetNeighbors(char *base, HnswElement element, int lc)
 	return HnswPtrAccess(base, neighborList[lc]);
 }
 
+static inline HnswElementTuple
+HnswGetElementTuple(Page page, OffsetNumber offno)
+{
+	HnswElementTuple etup = (HnswElementTuple) PageGetItem(page, PageGetItemId(page, offno));
+
+	if (!HnswIsElementTuple(etup))
+		elog(ERROR, "expected element tuple");
+
+	return etup;
+}
+
+static inline HnswNeighborTuple
+HnswGetNeighborTuple(Page page, OffsetNumber offno)
+{
+	HnswNeighborTuple ntup = (HnswNeighborTuple) PageGetItem(page, PageGetItemId(page, offno));
+
+	if (!HnswIsNeighborTuple(ntup))
+		elog(ERROR, "expected neighbor tuple");
+
+	return ntup;
+}
+
 /* Hash tables */
 typedef struct TidHashEntry
 {

@@ -560,11 +560,7 @@ HnswLoadElementImpl(Buffer buf, OffsetNumber offno, double *distance, HnswQuery 
 	/* Read tuple */
 	LockBuffer(buf, BUFFER_LOCK_SHARE);
 	page = BufferGetPage(buf);
-	etup = (HnswElementTuple) PageGetItem(page, PageGetItemId(page, offno));
-
-	/* Safety check */
-	if (!HnswIsElementTuple(etup))
-		elog(ERROR, "expected element tuple");
+	etup = HnswGetElementTuple(page, offno);
 
 	/* Handle deleted */
 	if (unlikely(etup->deleted))
@@ -804,12 +800,7 @@ HnswLoadNeighborTids(HnswElement element, ItemPointerData *indextids, Relation i
 	buf = ReadBuffer(index, element->neighborPage);
 	LockBuffer(buf, BUFFER_LOCK_SHARE);
 	page = BufferGetPage(buf);
-
-	ntup = (HnswNeighborTuple) PageGetItem(page, PageGetItemId(page, element->neighborOffno));
-
-	/* Safety check */
-	if (!HnswIsNeighborTuple(ntup))
-		elog(ERROR, "expected neighbor tuple");
+	ntup = HnswGetNeighborTuple(page, element->neighborOffno);
 
 	/*
 	 * Ensure the neighbor tuple has not been deleted or replaced between
