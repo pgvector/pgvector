@@ -557,7 +557,6 @@ HnswLoadElementImpl(Buffer buf, OffsetNumber offno, double *distance, HnswQuery 
 	Page		page;
 	HnswElementTuple etup;
 
-	/* Read vector */
 	LockBuffer(buf, BUFFER_LOCK_SHARE);
 	page = BufferGetPage(buf);
 
