@@ -236,14 +236,28 @@ IvfflatGetMetaPageInfo(Relation index, int *lists, int *dimensions)
 	page = BufferGetPage(buf);
 	metap = IvfflatPageGetMeta(page);
 
+	/* Safety check */
 	if (unlikely(metap->magicNumber != IVFFLAT_MAGIC_NUMBER))
 		elog(ERROR, "ivfflat index is not valid");
 
 	if (lists != NULL)
+	{
+		/* Safety check */
+		if (metap->lists < IVFFLAT_MIN_LISTS || metap->lists > IVFFLAT_MAX_LISTS)
+			elog(ERROR, "lists is not valid");
+
 		*lists = metap->lists;
+	}
 
 	if (dimensions != NULL)
+	{
+		/* Safety check */
+		/* TODO Check max dimensions with type info */
+		if (metap->dimensions < 1)
+			elog(ERROR, "dimensions is not valid");
+
 		*dimensions = metap->dimensions;
+	}
 
 	UnlockReleaseBuffer(buf);
 }

@@ -325,14 +325,28 @@ HnswGetMetaPageInfo(Relation index, int *m, int *dimensions, HnswElement * entry
 	page = BufferGetPage(buf);
 	metap = HnswPageGetMeta(page);
 
+	/* Safety check */
 	if (unlikely(metap->magicNumber != HNSW_MAGIC_NUMBER))
 		elog(ERROR, "hnsw index is not valid");
 
 	if (m != NULL)
+	{
+		/* Safety check */
+		if (metap->m < HNSW_MIN_M || metap->m > HNSW_MAX_M)
+			elog(ERROR, "m is not valid");
+
 		*m = metap->m;
+	}
 
 	if (dimensions != NULL)
+	{
+		/* Safety check */
+		/* TODO Check max dimensions with type info */
+		if (metap->dimensions < 1)
+			elog(ERROR, "dimensions is not valid");
+
 		*dimensions = metap->dimensions;
+	}
 
 	if (entryPoint != NULL)
 	{
