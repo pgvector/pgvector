@@ -828,7 +828,7 @@ HnswLoadNeighborTids(HnswElement element, ItemPointerData *indextids, Relation i
 	 * Ensure the neighbor tuple has not been deleted or replaced between
 	 * index scan iterations
 	 */
-	if (ntup->version != element->version || ntup->count != (element->level + 2) * m)
+	if (!HnswExpectedNeighborTuple(ntup, element, m))
 	{
 		UnlockReleaseBuffer(buf);
 		return false;

@@ -584,6 +584,12 @@ HnswGetNeighborTids(HnswNeighborTuple ntup, int lc, int m)
 	return ntup->indextids + mul_size(level - lc, m);
 }
 
+static inline bool
+HnswExpectedNeighborTuple(HnswNeighborTuple ntup, HnswElement element, int m)
+{
+	return ntup->version == element->version && ntup->count == mul_size((Size) element->level + 2, m);
+}
+
 /* Hash tables */
 typedef struct TidHashEntry
 {
