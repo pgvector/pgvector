@@ -561,7 +561,7 @@ UpdateNeighborOnDisk(HnswElement element, HnswElement newElement, int idx, int m
 
 	/* Safety check */
 	if (!HnswExpectedNeighborTuple(ntup, element, m))
-		elog(INFO, "unexpected neighbor tuple");
+		elog(ERROR, "unexpected neighbor tuple");
 
 	/* Safety check */
 	if (lc > element->level)
