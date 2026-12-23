@@ -818,7 +818,6 @@ HnswLoadNeighborTids(HnswElement element, ItemPointerData *indextids, Relation i
 	Buffer		buf;
 	Page		page;
 	HnswNeighborTuple ntup;
-	Size		start;
 
 	buf = ReadBuffer(index, element->neighborPage);
 	LockBuffer(buf, BUFFER_LOCK_SHARE);
@@ -840,8 +839,7 @@ HnswLoadNeighborTids(HnswElement element, ItemPointerData *indextids, Relation i
 		elog(ERROR, "cannot load neighbors at level");
 
 	/* Copy to minimize lock time */
-	start = mul_size(element->level - lc, m);
-	memcpy(indextids, ntup->indextids + start, mul_size(sizeof(ItemPointerData), lm));
+	memcpy(indextids, HnswGetNeighborTids(ntup, lc, m), mul_size(sizeof(ItemPointerData), lm));
 
 	UnlockReleaseBuffer(buf);
 	return true;

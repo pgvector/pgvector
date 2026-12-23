@@ -572,6 +572,18 @@ HnswGetNeighborTuple(Page page, OffsetNumber offno)
 	return ntup;
 }
 
+static inline ItemPointerData *
+HnswGetNeighborTids(HnswNeighborTuple ntup, int lc, int m)
+{
+	int			level = (ntup->count / m) - 2;
+
+	/* Safety check */
+	if (level < 0 || lc > level)
+		elog(ERROR, "cannot load neighbors at level");
+
+	return ntup->indextids + mul_size(level - lc, m);
+}
+
 /* Hash tables */
 typedef struct TidHashEntry
 {
