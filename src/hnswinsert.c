@@ -560,6 +560,10 @@ UpdateNeighborOnDisk(HnswElement element, HnswElement newElement, int idx, int m
 	ntup = HnswGetNeighborTuple(page, element->neighborOffno);
 
 	/* Safety check */
+	if (!HnswExpectedNeighborTuple(ntup, element, m))
+		elog(INFO, "unexpected neighbor tuple");
+
+	/* Safety check */
 	if (lc > element->level)
 		elog(ERROR, "cannot update neighbors at level");
 
