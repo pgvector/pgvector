@@ -542,6 +542,10 @@ UpdateNeighborOnDisk(HnswElement element, HnswElement newElement, int idx, int m
 	HnswNeighborTuple ntup;
 	ItemPointerData *indextids;
 
+	/* Safety check */
+	if (lc > element->level)
+		elog(ERROR, "cannot update neighbors at level");
+
 	/* Register page */
 	buf = ReadBuffer(index, element->neighborPage);
 	LockBuffer(buf, BUFFER_LOCK_EXCLUSIVE);
@@ -562,10 +566,6 @@ UpdateNeighborOnDisk(HnswElement element, HnswElement newElement, int idx, int m
 	/* Safety check */
 	if (!HnswExpectedNeighborTuple(ntup, element, m))
 		elog(ERROR, "unexpected neighbor tuple");
-
-	/* Safety check */
-	if (lc > element->level)
-		elog(ERROR, "cannot update neighbors at level");
 
 	indextids = HnswGetNeighborTids(ntup, lc, m);
 
