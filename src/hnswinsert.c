@@ -542,10 +542,6 @@ UpdateNeighborOnDisk(HnswElement element, HnswElement newElement, int idx, int m
 	HnswNeighborTuple ntup;
 	ItemPointerData *indextids;
 
-	/* Safety check */
-	if (lc > element->level)
-		elog(ERROR, "cannot update neighbors at level");
-
 	/* Register page */
 	buf = ReadBuffer(index, element->neighborPage);
 	LockBuffer(buf, BUFFER_LOCK_EXCLUSIVE);

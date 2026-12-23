@@ -819,10 +819,6 @@ HnswLoadNeighborTids(HnswElement element, ItemPointerData *indextids, Relation i
 	Page		page;
 	HnswNeighborTuple ntup;
 
-	/* Safety check */
-	if (lc > element->level)
-		elog(ERROR, "cannot load neighbors at level");
-
 	buf = ReadBuffer(index, element->neighborPage);
 	LockBuffer(buf, BUFFER_LOCK_SHARE);
 	page = BufferGetPage(buf);
