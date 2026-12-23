@@ -514,11 +514,11 @@ GetUpdateIndex(HnswElement element, HnswElement newElement, float distance, int 
  * Check if connection already exists
  */
 static bool
-ConnectionExists(HnswElement e, HnswNeighborTuple ntup, int startIdx, int lm)
+ConnectionExists(HnswElement e, ItemPointerData *indextids, int lm)
 {
 	for (int i = 0; i < lm; i++)
 	{
-		ItemPointer indextid = &ntup->indextids[startIdx + i];
+		ItemPointer indextid = &indextids[i];
 
 		if (!ItemPointerIsValid(indextid))
 			break;
@@ -540,7 +540,7 @@ UpdateNeighborOnDisk(HnswElement element, HnswElement newElement, int idx, int m
 	Page		page;
 	GenericXLogState *state;
 	HnswNeighborTuple ntup;
-	int			startIdx;
+	ItemPointerData *indextids;
 
 	/* Register page */
 	buf = ReadBuffer(index, element->neighborPage);
@@ -563,32 +563,29 @@ UpdateNeighborOnDisk(HnswElement element, HnswElement newElement, int idx, int m
 	if (lc > element->level)
 		elog(ERROR, "cannot update neighbors at level");
 
-	/* Calculate index for update */
-	startIdx = (element->level - lc) * m;
+	indextids = HnswGetNeighborTids(ntup, lc, m);
 
 	/* Check for existing connection */
-	if (ConnectionExists(newElement, ntup, startIdx, lm))
+	if (ConnectionExists(newElement, indextids, lm))
 		idx = -1;
 	else if (idx == -2)
 	{
 		/* Find free offset if still exists */
 		/* TODO Retry updating connections if not */
-		for (int j = 0; j < lm; j++)
+		for (int i = 0; i < lm; i++)
 		{
-			if (!ItemPointerIsValid(&ntup->indextids[startIdx + j]))
+			if (!ItemPointerIsValid(&indextids[i]))
 			{
-				idx = startIdx + j;
+				idx = i;
 				break;
 			}
 		}
 	}
-	else
-		idx += startIdx;
 
 	/* Make robust to issues */
-	if (idx >= 0 && idx < ntup->count)
+	if (idx >= 0 && idx < lm)
 	{
-		ItemPointer indextid = &ntup->indextids[idx];
+		ItemPointer indextid = &indextids[idx];
 
 		/* Update neighbor on the buffer */
 		ItemPointerSet(indextid, newElement->blkno, newElement->offno);
