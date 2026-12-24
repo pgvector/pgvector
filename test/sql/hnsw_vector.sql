@@ -45,6 +45,16 @@ SELECT * FROM t CROSS JOIN LATERAL (SELECT * FROM t t2 ORDER BY val <=> t.val LI
 
 DROP TABLE t;
 
+CREATE TABLE t (val vector(4));
+INSERT INTO t (val) VALUES ('[1,0,0,0]'), ('[-1e20,0,0,0]'), ('[1e20,0,0,0]'), ('[1,1,1,1]'), ('[1e-25,1e-25,1e-25,1e-25]');
+CREATE INDEX ON t USING hnsw (val vector_cosine_ops);
+SELECT val <=> '[1,0,0,0]' AS d FROM t ORDER BY d;
+SELECT val <=> '[1,0,0,0]' AS d FROM t ORDER BY d LIMIT 1;
+SELECT val <=> '[1e20,0,0,0]' AS d FROM t ORDER BY d;
+SELECT val <=> '[1e20,0,0,0]' AS d FROM t ORDER BY d LIMIT 1;
+
+DROP TABLE t;
+
 -- L1
 
 CREATE TABLE t (val vector(3));
