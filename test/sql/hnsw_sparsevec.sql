@@ -44,6 +44,16 @@ SELECT COUNT(*) FROM (SELECT * FROM t ORDER BY val <=> (SELECT NULL::sparsevec))
 
 DROP TABLE t;
 
+CREATE TABLE t (val sparsevec(4));
+INSERT INTO t (val) VALUES ('{1:1}/4'), ('{1:-1e20}/4'), ('{1:1e20}/4'), ('{1:1,2:1,3:1,4:1}/4'), ('{1:1e-25,2:1e-25,3:1e-25,4:1e-25}/4');
+CREATE INDEX ON t USING hnsw (val sparsevec_cosine_ops);
+SELECT val <=> '{1:1}/4' AS d FROM t ORDER BY d;
+SELECT val <=> '{1:1}/4' AS d FROM t ORDER BY d LIMIT 1;
+SELECT val <=> '{1:1e20}/4' AS d FROM t ORDER BY d;
+SELECT val <=> '{1:1e20}/4' AS d FROM t ORDER BY d LIMIT 1;
+
+DROP TABLE t;
+
 -- L1
 
 CREATE TABLE t (val sparsevec(3));

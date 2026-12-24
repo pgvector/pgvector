@@ -122,6 +122,9 @@ SELECT cosine_distance('{1:1,2:2}/2'::sparsevec, '{1:3}/1');
 SELECT cosine_distance('{1:1,2:1}/2'::sparsevec, '{1:1.1,2:1.1}/2');
 SELECT cosine_distance('{1:1,2:1}/2'::sparsevec, '{1:-1.1,2:-1.1}/2');
 SELECT cosine_distance('{1:3e38}/1'::sparsevec, '{1:3e38}/1');
+SELECT cosine_distance('{1:1e20}/1'::sparsevec, '{1:1e20}/1');
+SELECT cosine_distance('{1:3e-23}/1'::sparsevec, '{1:5e-23}/1');
+SELECT cosine_distance('{1:1e-25,2:1e-25,3:1e-25,4:1e-25}/4'::sparsevec, '{1:1}/4');
 SELECT cosine_distance('{}/1'::sparsevec, '{}/1');
 SELECT '{1:1,2:2}/2'::sparsevec <=> '{1:2,2:4}/2';
 
