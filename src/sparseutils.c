@@ -1,8 +1,10 @@
 #include "postgres.h"
 
+#include <float.h>
 #include <math.h>
 
 #include "sparseutils.h"
+#include "utils/float.h"
 
 float
 SparsevecL2SquaredDistance(SparseVector * a, SparseVector * b)
@@ -82,6 +84,46 @@ SparsevecInnerProduct(SparseVector * a, SparseVector * b)
 	return distance;
 }
 
+static pg_noinline double
+SparsevecCosineSimilarityDouble(SparseVector * a, SparseVector * b)
+{
+	float	   *ax = SPARSEVEC_VALUES(a);
+	float	   *bx = SPARSEVEC_VALUES(b);
+	double		similarity = 0.0;
+	double		norma = 0.0;
+	double		normb = 0.0;
+	int			bpos = 0;
+
+	if (a->nnz == 0 || b->nnz == 0)
+		return get_float8_nan();
+
+	for (int i = 0; i < a->nnz; i++)
+	{
+		double		axi = (double) ax[i];
+		int32		ai = a->indices[i];
+
+		norma += axi * axi;
+
+		while (bpos < b->nnz && b->indices[bpos] < ai)
+			bpos++;
+
+		if (bpos < b->nnz && b->indices[bpos] == ai)
+		{
+			similarity += axi * (double) bx[bpos];
+			bpos++;
+		}
+	}
+
+	for (int i = 0; i < b->nnz; i++)
+	{
+		double		bxi = (double) bx[i];
+
+		normb += bxi * bxi;
+	}
+
+	return similarity / sqrt(norma * normb);
+}
+
 double
 SparsevecCosineSimilarity(SparseVector * a, SparseVector * b)
 {
@@ -100,6 +142,27 @@ SparsevecCosineSimilarity(SparseVector * a, SparseVector * b)
 	/* Auto-vectorized */
 	for (int i = 0; i < b->nnz; i++)
 		normb += bx[i] * bx[i];
+
+	/* Fallback to double precision on overflow or subnormal norm */
+#ifdef _MSC_VER
+	/* /fp:fast may optimize away isfinite(); check IEEE-754 binary32 bits */
+	{
+		uint32		bs,
+					ba,
+					bb;
+
+		memcpy(&bs, &similarity, sizeof(bs));
+		memcpy(&ba, &norma, sizeof(ba));
+		memcpy(&bb, &normb, sizeof(bb));
+		if (unlikely(((bs & 0x7f800000u) == 0x7f800000u) ||
+					 ((ba - 0x00800000u) >= 0x7f000000u) ||
+					 ((bb - 0x00800000u) >= 0x7f000000u)))
+			return SparsevecCosineSimilarityDouble(a, b);
+	}
+#else
+	if (unlikely(!isfinite(similarity) || !isfinite(norma) || !isfinite(normb) || norma < FLT_MIN || normb < FLT_MIN))
+		return SparsevecCosineSimilarityDouble(a, b);
+#endif
 
 	/* Use sqrt(a * b) over sqrt(a) * sqrt(b) */
 	return (double) similarity / sqrt((double) norma * (double) normb);
