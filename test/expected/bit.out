@@ -62,6 +62,24 @@ SELECT hamming_distance('111', '000'::varbit(4));
 
 SELECT hamming_distance('111', '0000'::varbit(4));
 ERROR:  different bit lengths 3 and 4
+SELECT hamming_distance(repeat('11100000', 128)::varbit, repeat('10010000', 128)::varbit);
+ hamming_distance 
+------------------
+              384
+(1 row)
+
+SELECT hamming_distance((repeat('11100000', 563) || '1001')::varbit, (repeat('10010000', 563) || '1110')::varbit);
+ hamming_distance 
+------------------
+             1692
+(1 row)
+
+SELECT hamming_distance((repeat('11100000', 1024) || repeat('10110000', 7167) || repeat('00000000', 3) || '1110')::varbit, (repeat('10010000', 1024) || repeat('11010000', 7167) || repeat('00000000', 3) || '1001')::varbit);
+ hamming_distance 
+------------------
+            17409
+(1 row)
+
 SELECT jaccard_distance('1111', '1111');
  jaccard_distance 
 ------------------
@@ -150,3 +168,21 @@ SELECT jaccard_distance('1111', '0000'::varbit(5));
 
 SELECT jaccard_distance('1111', '00000'::varbit(5));
 ERROR:  different bit lengths 4 and 5
+SELECT jaccard_distance(repeat('11100000', 128)::varbit, repeat('10010000', 128)::varbit);
+ jaccard_distance 
+------------------
+             0.75
+(1 row)
+
+SELECT jaccard_distance((repeat('11100000', 563) || '1001')::varbit, (repeat('10010000', 563) || '1110')::varbit);
+ jaccard_distance 
+------------------
+             0.75
+(1 row)
+
+SELECT jaccard_distance((repeat('11100000', 1024) || repeat('10110000', 7167) || repeat('00000000', 3) || '1110')::varbit, (repeat('10010000', 1024) || repeat('11010000', 7167) || repeat('00000000', 3) || '1001')::varbit);
+ jaccard_distance  
+-------------------
+ 0.531280517578125
+(1 row)
+

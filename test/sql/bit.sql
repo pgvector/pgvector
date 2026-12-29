@@ -10,6 +10,9 @@ SELECT hamming_distance('', '');
 SELECT hamming_distance('111', '00');
 SELECT hamming_distance('111', '000'::varbit(4));
 SELECT hamming_distance('111', '0000'::varbit(4));
+SELECT hamming_distance(repeat('11100000', 128)::varbit, repeat('10010000', 128)::varbit);
+SELECT hamming_distance((repeat('11100000', 563) || '1001')::varbit, (repeat('10010000', 563) || '1110')::varbit);
+SELECT hamming_distance((repeat('11100000', 1024) || repeat('10110000', 7167) || repeat('00000000', 3) || '1110')::varbit, (repeat('10010000', 1024) || repeat('11010000', 7167) || repeat('00000000', 3) || '1001')::varbit);
 
 SELECT jaccard_distance('1111', '1111');
 SELECT jaccard_distance('1111', '1110');
@@ -27,3 +30,6 @@ SELECT jaccard_distance('', '');
 SELECT jaccard_distance('1111', '000');
 SELECT jaccard_distance('1111', '0000'::varbit(5));
 SELECT jaccard_distance('1111', '00000'::varbit(5));
+SELECT jaccard_distance(repeat('11100000', 128)::varbit, repeat('10010000', 128)::varbit);
+SELECT jaccard_distance((repeat('11100000', 563) || '1001')::varbit, (repeat('10010000', 563) || '1110')::varbit);
+SELECT jaccard_distance((repeat('11100000', 1024) || repeat('10110000', 7167) || repeat('00000000', 3) || '1110')::varbit, (repeat('10010000', 1024) || repeat('11010000', 7167) || repeat('00000000', 3) || '1001')::varbit);
