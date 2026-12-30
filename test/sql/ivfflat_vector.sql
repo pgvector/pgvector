@@ -164,3 +164,13 @@ CREATE TABLE t (val vector(2));
 INSERT INTO t (val) VALUES ('[1,0]'), ('[-1,0]');
 CREATE INDEX ON t USING ivfflat (val vector_cosine_ops) WITH (lists = 1);
 DROP TABLE t;
+
+-- opclass validation
+
+CREATE OPERATOR CLASS ivfflat_missing_support_ops
+	FOR TYPE vector USING ivfflat AS
+	OPERATOR 1 <-> (vector, vector) FOR ORDER BY float_ops;
+
+SELECT amvalidate(oid) FROM pg_opclass WHERE opcname = 'ivfflat_missing_support_ops';
+
+DROP OPERATOR CLASS ivfflat_missing_support_ops USING ivfflat;
