@@ -381,7 +381,7 @@ ivfflatvalidate(Oid opclassoid)
 		ereport(INFO,
 				(errcode(ERRCODE_INVALID_OBJECT_DEFINITION),
 				 errmsg("operator class \"%s\" of access method %s is missing support function %d",
-						opclassname, "hnsw", i)));
+						opclassname, "ivfflat", i)));
 		result = false;
 	}
 
