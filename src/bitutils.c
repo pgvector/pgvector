@@ -49,7 +49,7 @@
 #endif
 
 uint64		(*BitHammingDistance) (uint32 bytes, unsigned char *ax, unsigned char *bx, uint64 distance);
-double		(*BitJaccardDistance) (uint32 bytes, unsigned char *ax, unsigned char *bx, uint64 ab, uint64 aa, uint64 bb);
+double		(*BitJaccardDistance) (uint32 bytes, unsigned char *ax, unsigned char *bx, uint64 num, uint64 denom);
 
 BIT_TARGET_CLONES static uint64
 BitHammingDistanceDefault(uint32 bytes, unsigned char *ax, unsigned char *bx, uint64 distance)
@@ -78,7 +78,7 @@ BitHammingDistanceDefault(uint32 bytes, unsigned char *ax, unsigned char *bx, ui
 }
 
 BIT_TARGET_CLONES static double
-BitJaccardDistanceDefault(uint32 bytes, unsigned char *ax, unsigned char *bx, uint64 ab, uint64 aa, uint64 bb)
+BitJaccardDistanceDefault(uint32 bytes, unsigned char *ax, unsigned char *bx, uint64 num, uint64 denom)
 {
 #ifdef popcount64
 	for (; bytes >= sizeof(uint64); bytes -= sizeof(uint64))
@@ -90,9 +90,8 @@ BitJaccardDistanceDefault(uint32 bytes, unsigned char *ax, unsigned char *bx, ui
 		memcpy(&axs, ax, sizeof(uint64));
 		memcpy(&bxs, bx, sizeof(uint64));
 
-		ab += popcount64(axs & bxs);
-		aa += popcount64(axs);
-		bb += popcount64(bxs);
+		num += popcount64(axs & bxs);
+		denom += popcount64(axs | bxs);
 
 		ax += sizeof(uint64);
 		bx += sizeof(uint64);
@@ -101,15 +100,14 @@ BitJaccardDistanceDefault(uint32 bytes, unsigned char *ax, unsigned char *bx, ui
 
 	for (uint32 i = 0; i < bytes; i++)
 	{
-		ab += pg_number_of_ones[ax[i] & bx[i]];
-		aa += pg_number_of_ones[ax[i]];
-		bb += pg_number_of_ones[bx[i]];
+		num += pg_number_of_ones[ax[i] & bx[i]];
+		denom += pg_number_of_ones[ax[i] | bx[i]];
 	}
 
-	if (ab == 0)
+	if (denom == 0)
 		return 1;
 	else
-		return 1 - (ab / ((double) (aa + bb - ab)));
+		return 1 - (num / (double) denom);
 }
 
 #ifdef BIT_AVX512_DISPATCH
@@ -141,30 +139,27 @@ BitHammingDistanceAvx512Popcount(uint32 bytes, unsigned char *ax, unsigned char 
 }
 
 TARGET_AVX512_POPCOUNT static double
-BitJaccardDistanceAvx512Popcount(uint32 bytes, unsigned char *ax, unsigned char *bx, uint64 ab, uint64 aa, uint64 bb)
+BitJaccardDistanceAvx512Popcount(uint32 bytes, unsigned char *ax, unsigned char *bx, uint64 num, uint64 denom)
 {
-	__m512i		abx = _mm512_setzero_si512();
-	__m512i		aax = _mm512_setzero_si512();
-	__m512i		bbx = _mm512_setzero_si512();
+	__m512i		numx = _mm512_setzero_si512();
+	__m512i		denomx = _mm512_setzero_si512();
 
 	for (; bytes >= sizeof(__m512i); bytes -= sizeof(__m512i))
 	{
 		__m512i		axs = _mm512_loadu_si512((const __m512i *) ax);
 		__m512i		bxs = _mm512_loadu_si512((const __m512i *) bx);
 
-		abx = _mm512_add_epi64(abx, _mm512_popcnt_epi64(_mm512_and_si512(axs, bxs)));
-		aax = _mm512_add_epi64(aax, _mm512_popcnt_epi64(axs));
-		bbx = _mm512_add_epi64(bbx, _mm512_popcnt_epi64(bxs));
+		numx = _mm512_add_epi64(numx, _mm512_popcnt_epi64(_mm512_and_si512(axs, bxs)));
+		denomx = _mm512_add_epi64(denomx, _mm512_popcnt_epi64(_mm512_or_si512(axs, bxs)));
 
 		ax += sizeof(__m512i);
 		bx += sizeof(__m512i);
 	}
 
-	ab += _mm512_reduce_add_epi64(abx);
-	aa += _mm512_reduce_add_epi64(aax);
-	bb += _mm512_reduce_add_epi64(bbx);
+	num += _mm512_reduce_add_epi64(numx);
+	denom += _mm512_reduce_add_epi64(denomx);
 
-	return BitJaccardDistanceDefault(bytes, ax, bx, ab, aa, bb);
+	return BitJaccardDistanceDefault(bytes, ax, bx, num, denom);
 }
 
 #define CPU_FEATURE_OSXSAVE         (1 << 27)	/* F1 ECX */
@@ -238,32 +233,29 @@ BitHammingDistanceSve(uint32 bytes, unsigned char *ax, unsigned char *bx, uint64
 }
 
 TARGET_SVE static double
-BitJaccardDistanceSve(uint32 bytes, unsigned char *ax, unsigned char *bx, uint64 ab, uint64 aa, uint64 bb)
+BitJaccardDistanceSve(uint32 bytes, unsigned char *ax, unsigned char *bx, uint64 num, uint64 denom)
 {
 	uint32		width = svcntb();
 	svbool_t	pt64 = svptrue_b64();
-	svuint64_t	abx = svdup_n_u64(0);
-	svuint64_t	aax = svdup_n_u64(0);
-	svuint64_t	bbx = svdup_n_u64(0);
+	svuint64_t	numx = svdup_n_u64(0);
+	svuint64_t	denomx = svdup_n_u64(0);
 
 	for (; bytes >= width; bytes -= width)
 	{
 		svuint64_t	axs = svld1_u64(pt64, (const uint64_t *) ax);
 		svuint64_t	bxs = svld1_u64(pt64, (const uint64_t *) bx);
 
-		abx = svadd_u64_x(pt64, abx, svcnt_u64_x(pt64, svand_u64_x(pt64, axs, bxs)));
-		aax = svadd_u64_x(pt64, aax, svcnt_u64_x(pt64, axs));
-		bbx = svadd_u64_x(pt64, bbx, svcnt_u64_x(pt64, bxs));
+		numx = svadd_u64_x(pt64, abx, svcnt_u64_x(pt64, svand_u64_x(pt64, axs, bxs)));
+		denomx = svadd_u64_x(pt64, aax, svcnt_u64_x(pt64, svorr_u64_x(pt64, axs, bxs)));
 
 		ax += width;
 		bx += width;
 	}
 
-	ab += svaddv_u64(pt64, abx);
-	aa += svaddv_u64(pt64, aax);
-	bb += svaddv_u64(pt64, bbx);
+	num += svaddv_u64(pt64, numx);
+	denom += svaddv_u64(pt64, denomx);
 
-	return BitJaccardDistanceDefault(bytes, ax, bx, ab, aa, bb);
+	return BitJaccardDistanceDefault(bytes, ax, bx, num, denom);
 }
 
 static bool
